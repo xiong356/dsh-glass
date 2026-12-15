@@ -1,4 +1,27 @@
-# 玻璃主题 · dsh-glass-theme
+<p align="center">
+  <img src="./icon.svg" width="96" height="96" alt="dsh-glass-theme 图标" />
+</p>
+
+<h1 align="center">玻璃主题 · dsh-glass-theme</h1>
+
+<p align="center"><strong>为 DeepSeek Harness（DSH）打造的玻璃拟态主题。</strong><br>
+真实背景 · 两套高光方案 · 每个方案独立调节 · 三张程序背景。</p>
+
+<p align="center">
+  <a href="#安装"><img src="https://img.shields.io/badge/version-0.5.6-8b5cf6?style=flat-square" alt="版本 0.5.6"></a>
+  <a href="#兼容性"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.2%20to%200.4.0-06b6d4?style=flat-square" alt="DSH 兼容范围"></a>
+  <a href="#功能"><img src="https://img.shields.io/badge/%E9%AB%98%E5%85%89%E6%96%B9%E6%A1%88-2-0ea5e9?style=flat-square" alt="两种高光方案"></a>
+  <a href="#功能"><img src="https://img.shields.io/badge/%E8%83%8C%E6%99%AF-3%20%E5%BC%A0%E7%A8%8B%E5%BA%8F-ec4899?style=flat-square" alt="三张程序背景"></a>
+  <a href="#参数说明"><img src="https://img.shields.io/badge/%E6%8E%A7%E4%BB%B6-%E6%AF%8F%E4%B8%AA%E6%96%B9%E6%A1%88%E7%8B%AC%E7%AB%8B-f97316?style=flat-square" alt="每个方案独立控件"></a>
+  <a href="#开发"><img src="https://img.shields.io/badge/%E6%B5%8B%E8%AF%95-34%20passing-22c55e?style=flat-square" alt="34 项测试通过"></a>
+  <a href="#许可"><img src="https://img.shields.io/badge/license-MIT-16a34a?style=flat-square" alt="MIT 许可"></a>
+  <a href="#功能"><img src="https://img.shields.io/badge/stack-CSS%20%2B%20WebGL-334155?style=flat-square" alt="CSS 与 WebGL"></a>
+  <a href="#功能"><img src="https://img.shields.io/badge/local-no%20uploads-64748b?style=flat-square" alt="本地运行，不上传"></a>
+</p>
+
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
+
+---
 
 为 [DeepSeek Harness](https://github.com/deepseek-ai) 提供的一套**可调参数**的玻璃拟态（glassmorphism）主题。
 自带完整样式与设置面板，不依赖皮肤中心，也不会写进 DSH 安装目录。
