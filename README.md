@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="./icon.svg" width="96" height="96" alt="dsh-glass-theme icon" />
+  <img src="./icon.svg" width="96" height="96" alt="@xiong356/dsh-glass-theme icon" />
 </p>
 
-<h1 align="center">dsh-glass-theme</h1>
+<h1 align="center">@xiong356/dsh-glass-theme</h1>
 
 <p align="center"><strong>A glassmorphism theme for DeepSeek Harness (DSH).</strong><br>
 True backdrops · two highlight modes · per-mode controls · three procedural backgrounds.</p>
 
 <p align="center">
-  <a href="#install"><img src="https://img.shields.io/badge/version-0.5.6-8b5cf6?style=flat-square" alt="Version 0.5.6"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/version-0.5.73-8b5cf6?style=flat-square" alt="Version 0.5.73"></a>
   <a href="#compatibility"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.2%20to%200.4.0-06b6d4?style=flat-square" alt="DSH compatibility"></a>
   <a href="#highlights"><img src="https://img.shields.io/badge/highlight%20modes-2-0ea5e9?style=flat-square" alt="Two highlight modes"></a>
   <a href="#highlights"><img src="https://img.shields.io/badge/backdrops-3%20procedural-ec4899?style=flat-square" alt="Three procedural backdrops"></a>
@@ -23,9 +23,11 @@ True backdrops · two highlight modes · per-mode controls · three procedural b
 
 ---
 
-> **0.5.6 — local acceptance build.** Feature-complete, installable and removable. Not yet published to npm.
+> **0.5.73 — public release.** Feature-complete, installable and removable. [Release notes](https://github.com/xiong356/dsh-glass/releases/tag/v0.5.73) · Not yet published to npm.
 
-**dsh-glass-theme** is a self-contained client plugin that gives [DeepSeek Harness](https://github.com/deepseek-ai) a glassmorphism interface: true backdrop transparency, adjustable frosted panels, two switchable highlight engines, three procedural backgrounds and custom images. It injects its own stylesheet and settings panel — no dependency on the skin-center plugin, and nothing is written into the DSH installation directory.
+**@xiong356/dsh-glass-theme** is a self-contained client plugin that gives [DeepSeek Harness](https://github.com/deepseek-ai) a glassmorphism interface: true backdrop transparency, adjustable frosted panels, two switchable highlight engines, three procedural backgrounds and custom images. It injects its own stylesheet and settings panel — no dependency on the skin-center plugin, and nothing is written into the DSH installation directory.
+
+The package was renamed from `dsh-glass-theme` to `@xiong356/dsh-glass-theme` to distinguish it from unrelated npm packages with that name. Storage keys and CSS ids keep the old prefix so existing settings continue to load.
 
 [Highlights](#highlights) · [Install](#install) · [Usage](#usage) · [Parameters](#parameters) · [Compatibility](#compatibility) · [Development](#development) · [License](#license)
 
@@ -37,7 +39,7 @@ True backdrops · two highlight modes · per-mode controls · three procedural b
   - **Fresnel shader · WebGL**: a full-viewport canvas redraws the backdrop and surrounding glass, using rounded-box SDF normals for refraction, a 20-tap spiral blur and directional Fresnel highlights. When WebGL is unavailable or a custom photo is in use, it falls back to the default CSS look while the other settings keep working.
 - **Three procedural backgrounds** — **Aurora Veil**, **Rain Neon** and **Stained Glass**, painted locally with Canvas. No image files are read. The original picture is shown as-is in both light and dark themes: no white wash or scrim is layered over it. Retired preset ids fall back to Aurora Veil.
 - **Custom background image** — uploaded locally, downscaled to 2000px on the long edge and stored in the browser; never uploaded anywhere.
-- **Per-mode controls** — every highlight mode has its own **seven values**: three dedicated optical sliders, panel opacity / corner radius and input opacity / blur. First use takes the mode's defaults; switching away and back restores what you last set. Two reply-content controls stay shared by both modes.
+- **Per-mode controls** — every highlight mode has its own **seven values**: three dedicated optical sliders, panel opacity / corner radius and input opacity / blur. First use takes the mode's defaults; switching away and back restores what you last set. Reply content follows the active mode's input opacity (same slider value and fillK curve); its blur stays shared by both modes.
 - **True 0–100% opacity** — 0% is fully transparent, 50% is the reference look, 100% is an opaque white cover. The background itself is never washed out.
 - **Master switch and clean uninstall** — disabling the plugin removes every injected style.
 
@@ -54,16 +56,16 @@ Restart DSH afterwards (the desktop build does not restart itself), then open **
 1. Open **Settings → Glass theme**.
 2. Pick **Layered backdrop** or **Fresnel shader**. Fresnel shader needs WebGL.
 3. Pick one of the three procedural backgrounds, or upload your own image.
-4. Set the current mode's three optical sliders under **Glass parameters**, then **This mode's appearance** (panel opacity / corner radius) and **Input · current mode** (opacity / blur). **Reply content** is shared by both modes.
+4. Set the current mode's three optical sliders under **Glass parameters**, then **This mode's appearance** (panel opacity / corner radius) and **Input · current mode** (opacity / blur). Reply content's opacity follows the active mode's input box (both sliders stay in sync); its blur is shared by both modes.
 5. Everything applies instantly and is persisted per mode in `localStorage` (`dsh-glass-theme:*`). **Reset current mode defaults** resets only the active mode — the other mode, the background and any custom image stay untouched.
 
 ## Parameters
 
-Each mode owns **seven values** (three optical, two panel, two input) plus its own defaults. They are stored under `dsh-glass-theme:v2` in separate `a*` and `c*` fields, so switching modes never overwrites the other group.
+Each mode owns **seven values** (three optical, two panel, two input) plus its own defaults. They are stored under `dsh-glass-theme:v2` in separate `a*` and `c*` fields, so switching modes never overwrites the other group. Since 0.5.73 reply-content opacity shares the active mode's input value; only reply blur remains a shared setting.
 
 ### Opacity curves
 
-**This mode's appearance → Opacity** fills panels, the conversation area and the sidebar. **Input → Opacity** independently fills the composer. Neither adds a wash over the background image. Both use `fillK = (opacity / 50) ^ 2.74`:
+**This mode's appearance → Opacity** fills panels, the conversation area and the sidebar. **Input → Opacity** fills the composer and is also used for reply-content opacity. Neither adds a wash over the background image. Both use `fillK = (opacity / 50) ^ 2.74`:
 
 | Slider | fillK | Result |
 | --- | --- | --- |
@@ -98,14 +100,14 @@ Fresnel shader uses the same curve in WebGL: 0% stays outside the glass, above 5
 
 | Parameter | Default and range | Effect |
 | --- | --- | --- |
-| Input · Opacity | 50% for both modes; 0–100% | Fills only the composer; 0% reveals the original backdrop and 100% is an opaque white cover |
+| Input · Opacity | 50% for both modes; 0–100% | Fills the composer and drives reply-content opacity with the same slider value and fillK curve; 0% reveals the original backdrop and 100% is an opaque white cover |
 | Input · Blur | 18px (Layered backdrop), 13px (Fresnel shader); 0–32px | Layered backdrop: composer `backdrop-filter` blur radius. Fresnel shader: WebGL composer `u_inputBlur` |
 
-### Reply content — shared by both modes
+### Reply content — opacity follows the input box; blur shared by both modes
 
 | Parameter | Default | Range | Effect |
 | --- | --- | --- | --- |
-| Reply opacity | 31% | 0–100% | Assistant message card fill as a fraction of its full scale (0.26 light / 0.58 dark) |
+| Reply opacity | Follows the active mode's input box | 0–100% | Shares the Input slider and fillK curve; both sliders update together |
 | Reply blur | 0px | 0–40px | `backdrop-filter` blur of assistant message cards |
 
 <a id="privacy"></a>

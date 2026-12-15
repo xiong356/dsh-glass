@@ -2,4 +2,4 @@
 # 宿主侧只做一件事：把插件注册进 profile；界面全部由 lib/client.js 注入。
 - insert:
     - id: glass-theme
-      name: dsh-glass-theme
+      name: "@xiong356/dsh-glass-theme"

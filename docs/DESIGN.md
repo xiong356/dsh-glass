@@ -1,4 +1,4 @@
-# dsh-glass-theme 主题市场版 · 设计文档 v1
+# @xiong356/dsh-glass-theme 主题市场版 · 设计文档 v1
 
 > 目标读者：插件作者本人 / 后续接手的 agent。
 > 基线：DSH Desktop 0.2.2-rc.5（当前），兼容目标 0.2.3 与 0.3.0；平台 Windows 10/11（其余平台按 Electron 同构处理）。

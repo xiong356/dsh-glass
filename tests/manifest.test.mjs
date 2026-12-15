@@ -10,7 +10,7 @@ const read = (rel) => readFileSync(join(repo, rel), 'utf8')
 const pkg = JSON.parse(read('package.json'))
 
 test('package.json 基本字段', () => {
-  assert.equal(pkg.name, 'dsh-glass-theme')
+  assert.equal(pkg.name, '@xiong356/dsh-glass-theme')
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/)
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.main, 'lib/index.js')
@@ -30,7 +30,7 @@ test('cordis.patch.yml 注册了插件', () => {
   const patch = read('cordis.patch.yml')
   assert.match(patch, /-?\s*insert:/)
   assert.match(patch, /id:\s*glass-theme/)
-  assert.match(patch, /name:\s*dsh-glass-theme/)
+  assert.match(patch, /name:\s*["']@xiong356\/dsh-glass-theme["']/)
 })
 
 test('宿主入口导出 name 与 apply', async () => {
@@ -129,10 +129,10 @@ test('每个高光方案的独立滑杆模型已经内联', () => {
   }
 })
 
-test('schema 7 每方案外观默认与无缝背景已内联，背景不再叠白纱/暗角', () => {
+test('schema 8 每方案外观默认与无缝背景已内联，背景不再叠白纱/暗角', () => {
   const client = read('lib/client.js')
   for (const token of [
-    'const STATE_SCHEMA = 7',
+    'const STATE_SCHEMA = 8',
     'aOpacity: 50', 'aRadius: 18', 'cOpacity: 50', 'cRadius: 18',
     'aInputOpacity: 50', 'aInputBlur: 18', 'cInputOpacity: 50', 'cInputBlur: 13',
     'const FILL_CURVE = 2.74', 'function fillKFor',
@@ -151,13 +151,26 @@ test('两套高光方案与输入框独立参数继续保留，02 边缘折射�
   for (const token of [
     'u_inputBlur', 'u_inputFill',
     'aInputOpacity', 'cInputBlur',
-    '--gt-input-fill-k', '--gt-input-blur',
+    '--gt-input-fill-k', '--gt-input-blur', '--gt-input-white',
   ]) {
     assert.ok(client.includes(token), `client.js 缺少 ${token}`)
   }
-  for (const token of ['--gt-input-fill-k', '--gt-input-blur']) {
+  for (const token of ['--gt-input-fill-k', '--gt-input-blur', '--gt-input-white']) {
     assert.ok(css.includes(token), `theme.css 缺少 ${token}`)
   }
+  assert.ok(client.includes('float whiteAmt = (kind < 0.5) ? clamp((useFill - 1.0) / 5.68, 0.0, 1.0) : 0.0;'), 'WebGL 输入框白色必须交给 DOM 层，不能在 canvas 内覆白')
+  assert.ok(css.includes('background-color: rgba(255, 255, 255, var(--gt-input-white, 0)) !important'), '03 输入卡缺少位于滚动正文之上的 DOM 白底')
+  assert.ok(client.includes("root.style.setProperty('--gt-msg-fill-k', String(inputFillK))"), '回复内容不透明度必须跟随当前方案的输入框 fillK')
+  assert.ok(!client.includes('msgOpacity: 31'), '旧的独立回复内容不透明度默认值应已移除')
+  assert.ok(!client.includes('value: state.msgOpacity'), '设置页回复内容的不透明度滑杆必须绑定输入框值')
+  assert.ok(
+    css.includes('--dsw-alias-bg-base: transparent !important;'),
+    '右侧栏内层插件必须停止重复叠加 --dsw-alias-bg-base 大白底',
+  )
+  assert.ok(
+    css.includes('max-width: 100% !important;') && css.includes('data-sidebar-right-panel'),
+    '右侧栏插件面板必须跟随宿主列宽，不能溢出盖住聊天区',
+  )
   for (const token of ['bRefract', 'bDisp', 'bBlur', 'bOpacity', 'bRadius', 'bInputOpacity', 'bInputBlur']) {
     assert.ok(!client.includes(token), `client.js 不应再包含 ${token}`)
   }

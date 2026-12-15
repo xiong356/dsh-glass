@@ -1,6 +1,6 @@
 {
-  "name": "dsh-glass-theme",
-  "version": "0.5.6",
+  "name": "@xiong356/dsh-glass-theme",
+  "version": "0.5.73",
   "description": "Glass theme for DeepSeek Harness: two highlight modes (CSS layered backdrop, WebGL Fresnel shader), per-mode panel and input controls with defaults, true transparent-to-white opacity, three procedural backdrops and custom images.",
   "type": "module",
   "main": "lib/index.js",

@@ -1,6 +1,6 @@
 /* eslint-disable no-undef */
 /**
- * dsh-glass-theme — 客户端包（由 scripts/build.mjs 内联 theme.css / presets 后产出 lib/client.js）
+ * @xiong356/dsh-glass-theme — 客户端包（由 scripts/build.mjs 内联 theme.css / presets 后产出 lib/client.js）
  *
  * 设计要点：
  *  - 玻璃本身不依赖皮肤中心：整套 CSS 由本插件注入，插件停用即完全回滚。
@@ -15,6 +15,7 @@ const PRESETS = JSON.parse(__PRESETS__)
 const CUSTOM_PRESET = JSON.parse(__CUSTOM_PRESET__)
 const PLUGIN_VERSION = __VERSION__
 
+// 以下 id 和 localStorage 键沿用旧包名前缀，改名时不要动，否则已有设置和样式节点会失配。
 const STYLE_ID = 'dsh-glass-theme-style'
 const ROOT_ATTR = 'data-dsh-glass'
 const STATE_KEY = 'dsh-glass-theme:v2'
@@ -25,8 +26,9 @@ const BG_KEY = 'dsh-glass-theme:bg:v1'
  *  4 = 玻璃参数拆成三组：每个高光方案各有一套（a/b/c）三维参数。
  *  5 = 不透明度 / 圆角也按三个高光方案分别保存（a/b/c 各 5 项）。
  *  6 = 每个方案再各加一档输入框的不透明度 / 磨砂度。
- *  7 = 移除 02 边缘折射；旧 mode b 回落为 01。 */
-const STATE_SCHEMA = 7
+ *  7 = 移除 02 边缘折射；旧 mode b 回落为 01。
+ *  8 = 回复内容不透明度取消独立设置，跟随当前方案的输入框（同一 fillK 曲线）。 */
+const STATE_SCHEMA = 8
 const FAB_ID = 'dsh-glass-theme-fab'
 const FALLBACK_HOST_ID = 'dsh-glass-theme-fallback'
 const BACKDROP_ID = 'dsh-glass-theme-backdrop'
@@ -51,8 +53,8 @@ const DEFAULTS = {
   aInputBlur: 18,
   cInputOpacity: 50,
   cInputBlur: 13,
-  // 回复内容（助手正文卡）单独一档，与面板参数互不影响
-  msgOpacity: 31, // 0–100：助手正文卡底色占满刻度（浅 .26 / 深 .58）的比例；31 ≈ 0.08/0.18 的原有观感
+  // 回复内容不透明度不再独立：跟随当前方案的输入框（复用 inputFillK + 同一条 fillK 曲线）。
+  // 旧 msgOpacity 字段在 schema 7 升级到 8 时丢弃。磨砂度仍可单独调。
   msgBlur: 0, // px：助手正文卡的磨砂半径
 }
 const FILL_BASE = 50
@@ -67,6 +69,11 @@ const MODE_APPEARANCE = {
 function fillKFor(opacity) {
   const value = Math.max(0, Math.min(100, Number(opacity) || 0))
   return Math.pow(value / FILL_BASE, FILL_CURVE)
+}
+
+// 输入框 50% 之后叠到玻璃上的纯白量；与 shader 原先的 whiteAmt 同一曲线。
+function inputWhiteFor(fillK) {
+  return Math.max(0, Math.min(1, (fillK - 1) / 5.68))
 }
 
 const MODE_SLIDERS = {
@@ -177,13 +184,9 @@ function readState() {
       const source = JSON.parse(raw)
       const parsed = normalizeState(source)
       if (parsed) {
-        // schema < 3 的回复内容旧刻度（0.08 白度 = 100）按 0.31 折算一次；
-        // 3 → 4 只新增三种方案各自的参数，不能把已经折算过的 msgOpacity 再乘一次。
         const version = Number(source && source.schemaVersion) || 0
         if (version !== STATE_SCHEMA) {
-          let migrated = version < 3
-            ? { ...parsed, msgOpacity: Math.max(0, Math.min(100, Math.round(parsed.msgOpacity * 0.31))) }
-            : parsed
+          let migrated = parsed
           if (version < 5) migrated = withLegacyAppearance(migrated, source)
           writeState(migrated)
           return migrated
@@ -783,6 +786,7 @@ function applyVars(state, customBg) {
   const bg = resolveBackground(state, customBg)
   // 0% = 完全透明；50% = 原观感（fill-k = 1）；100% = fill-k 6.68，让 .15 的浅色面板也撞到 1（实白）。
   const fillK = fillKFor(params.opacity)
+  const inputFillK = fillKFor(params.inputOpacity)
   root.style.setProperty('--gt-fill-k', String(fillK))
   root.style.setProperty('--gt-blur', `${params.blur}px`)
   root.style.setProperty('--gt-sat', `${params.sat}%`)
@@ -790,9 +794,12 @@ function applyVars(state, customBg) {
   root.style.setProperty('--gt-rim-k', String(params.rimK))
   root.style.setProperty('--gt-radius-k', String(Math.max(0, params.radius) / RADIUS_BASE))
   // 输入框的填充与磨砂单独走两个变量，不与面板的 fill-k / blur 混用。
-  root.style.setProperty('--gt-input-fill-k', String(fillKFor(params.inputOpacity)))
+  root.style.setProperty('--gt-input-fill-k', String(inputFillK))
   root.style.setProperty('--gt-input-blur', `${params.inputBlur}px`)
-  root.style.setProperty('--gt-msg-fill-k', String(Math.max(0, Math.min(100, state.msgOpacity)) / 100))
+  // 03 的输入框白色由卡片 DOM 背景承担：WebGL canvas 在根层 z-index:-1，白色画在 canvas 里会被滚动正文盖穿。
+  root.style.setProperty('--gt-input-white', String(inputWhiteFor(inputFillK)))
+  // 回复内容的不透明度与输入框一致：同一滑杆值、同一条 fillK 曲线，仅磨砂度独立。
+  root.style.setProperty('--gt-msg-fill-k', String(inputFillK))
   root.style.setProperty('--gt-msg-blur', `${Math.max(0, state.msgBlur)}px`)
   root.style.setProperty('--gt-bg-light', bg.light)
   root.style.setProperty('--gt-bg-dark', bg.dark)
@@ -813,6 +820,7 @@ function removeVars() {
     '--gt-radius-k',
     '--gt-input-fill-k',
     '--gt-input-blur',
+    '--gt-input-white',
     '--gt-msg-fill-k',
     '--gt-msg-blur',
     '--gt-bg-light',
@@ -1153,9 +1161,10 @@ void applyShape(inout vec3 col, vec2 p, vec2 uv, vec4 g, vec4 pm) {
   float shadowSpread = (kind < 0.5) ? 52.0 : 26.0;
   float shadowDark = (kind < 0.5) ? 0.85 : 0.94;
   // opacity → fill-k：0 = 不进玻璃（原背景），1 = 完整玻璃（默认 50%），
-  // 6.68 = 白色覆盖（100%）。glassAmt / whiteAmt 与 CSS 的 --gt-fill-k 同一曲线。
+  // 6.68 = 白色覆盖（100%）。面板的 whiteAmt 仍与 --gt-fill-k 同一曲线；
+  // 输入框的白色改由 --gt-input-white + 卡片 DOM 背景承担，避免被滚动正文盖穿。
   float glassAmt = clamp(useFill, 0.0, 1.0);
-  float whiteAmt = clamp((useFill - 1.0) / 5.68, 0.0, 1.0);
+  float whiteAmt = (kind < 0.5) ? clamp((useFill - 1.0) / 5.68, 0.0, 1.0) : 0.0;
   float dSh = sdRoundBox(p - vec2(0.0, shadowDepth), g.xy, g.zw, pm.x);
   col *= mix(1.0, shadowDark, (1.0 - smoothstep(0.0, shadowSpread, dSh)) * glassAmt);
   float d = sdRoundBox(p, g.xy, g.zw, pm.x);
@@ -1965,7 +1974,7 @@ function GlassSettingsPanel(props) {
       React.createElement(
         'p',
         { style: panelStyles.hint },
-        '只作用于输入框，与上方玻璃方案参数、回复内容互不影响；随当前高光方案分别保存。不透明度 0% 时直接透出背景，100% 时为白色遮挡；磨砂度单位为 px。',
+        '只作用于输入框，与上方玻璃方案参数互不影响；随当前高光方案分别保存。不透明度 0% 时直接透出背景，100% 时为白色遮挡；回复内容的不透明度也跟随这里（同一滑杆值、同一 fillK 曲线）。磨砂度单位为 px。',
       ),
     ),
     React.createElement(
@@ -1974,11 +1983,11 @@ function GlassSettingsPanel(props) {
       React.createElement('h3', { style: panelStyles.title }, '回复内容'),
       React.createElement(Slider, {
         label: '不透明度',
-        value: state.msgOpacity,
+        value: state[appearance.inputOpacity],
         min: 0,
         max: 100,
         unit: '%',
-        onChange: (value) => update({ msgOpacity: value }),
+        onChange: (value) => update({ [appearance.inputOpacity]: value }),
       }),
       React.createElement(Slider, {
         label: '磨砂度',
@@ -2000,7 +2009,7 @@ function GlassSettingsPanel(props) {
       React.createElement(
         'p',
         { style: panelStyles.hint },
-        '只作用于助手回复卡，与上面的面板参数互不影响；设置弹窗会盖住对话区，关掉弹窗即可看到真实回复卡。',
+        '不透明度跟随当前方案的输入框（这里和「输入框」两处滑杆是同一个值，共用同一条 fillK 曲线）；磨砂度仍只作用于助手回复卡。设置弹窗会盖住对话区，关掉弹窗即可看到真实回复卡。',
       ),
     ),
   )

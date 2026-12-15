@@ -818,6 +818,16 @@ html[data-dsh-glass] [class*="rightbarCol"]{
   -webkit-backdrop-filter: none !important;
 }/* 右栏内层详情面板自带一层底色，会把卡片叠白；让直接子层透出即可 */html[data-dsh-glass] [data-rightbar-col] > *{
   background-color: transparent !important;
+}/* v5.4 右侧栏内层插件白底与溢出：
+   dsh-client-ui-sidebar-right 的 tabHost / 文件导航把 --dsw-alias-bg-base 当底色；
+   主题会把这个 token 放大成半透明白，但插件 DOM 在 display:contents 包装层里，
+   上一条直接子层规则选不到它。把右栏范围里的 token 置透明，露出右栏自己的玻璃层。
+   同时插件面板按 --dsh-sidebar-right-panel-width（默认 460px）绝对定位；窗口不够宽时
+   宿主只会收窄右栏列（本机 1280px 宽时为 428px），panel 左缘就溢出盖住聊天区。
+   max-width:100% 让面板跟随宿主列宽，同时保留用户可调的更小宽度。 */html[data-dsh-glass] [data-rightbar-col]{
+  --dsw-alias-bg-base: transparent !important;
+}html[data-dsh-glass] [data-rightbar-col] [data-sidebar-right-panel]{
+  max-width: 100% !important;
 }/* ---- 4.6 内容卡：淡填充 + 顶部高光，去掉边框与重投影 ---- *//* 用户气泡：圆角 16、无描边 */html[data-dsh-glass] .LOmM4q_userStack > *,
 html[data-dsh-glass] [class*="userStack"] > *{
   border: 0 !important;
@@ -1431,9 +1441,11 @@ html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [class*="centerCol"]:
 html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [class*="rightbarCol"]::before,
 html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-rightbar-col]::before{
   display: none !important;
-}html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-composer-card],
+}/* 03 输入框的白色覆盖要在滚动正文之上。canvas 位于根层 z-index:-1，正文会滚到
+   它上面；所以 50%→100% 的白色增量由输入卡自身 DOM 背景承担，shader 的 composer
+   whiteAmt 对应置 0。较低不透明度仍由 canvas 画玻璃，不受影响。 */html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-composer-card],
 html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-slot="conversation.composer"]:not(:has([data-composer-card])){
-  background-color: transparent !important;
+  background-color: rgba(255, 255, 255, var(--gt-input-white, 0)) !important;
   background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
