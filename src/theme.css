@@ -1,0 +1,1506 @@
+/* 本文件由 scripts/scope-theme-css.mjs 从 src/theme.source.css 生成，请勿手改。 */
+/* 作用域：html[data-dsh-glass] · 契约： #root 透明 / body 背景接管 / shiki 变量映射 */
+/* 由 scripts/make-theme-css.mjs 从皮肤中心的 glass 皮肤生成，请勿手改。 *//* ==========================================================================
+   玻璃拟态 / Glass —— DSH skin-center v2 皮肤样式
+   --------------------------------------------------------------------------
+   只用声明式能力：L1 token 重映射 + L2 语义选择器（data-dsh-surface /
+   data-dsh-part / data-dsh-plugin）+ 背板渐变。没有 hooks.mjs、没有 @import、
+   没有远程或越界 URL —— 这三类都会被皮肤中心的安全管线直接拒绝。
+
+   z 轴次序（由后到前）：
+     html/body 背板（彩色光斑，固定不随滚动）
+       → 半透明面板（backdrop-filter 磨砂 + 顶部高光 + 内描边 + 外投影）
+         → 面板内的文字与控件（token 换色，保证对比度）
+
+   重要：输入区（composer）的磨砂层画在 ::before 上，卡片元素本身不设
+   backdrop-filter。原因有两条：①非 none 的 backdrop-filter 会让卡片成为
+   fixed 后代的包含块，把 tooltip 推进会话滚动口并撑高 scrollHeight（上游 #1724）；
+   ②带 backdrop-filter 的元素同时成为 backdrop root，渲染在它内部的浮层
+   （/ 命令菜单、模型选择）只能采样到 root 内部（空的），磨砂会变成死灰。
+   ========================================================================== *//* --------------------------------------------------------------------------
+   1) 背板与主题变量
+   -------------------------------------------------------------------------- */html[data-dsh-glass]{
+  /* 玻璃参数：改这三个值就能整体调“厚度 / 通透度 / 饱和度” */
+  --glass-blur: var(--gt-blur, 24px);
+  --glass-saturate: var(--gt-sat, 175%);
+  --glass-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(1.04);
+
+  /* 玻璃的三层光：内描边（edge）、顶部高光（sheen）、外投影（shadow） */
+  --glass-edge: rgba(15, 23, 42, 0.14);
+  --glass-edge-strong: rgba(15, 23, 42, 0.22);
+  --glass-sheen: rgba(255, 255, 255, calc(0.6 * var(--gt-glare-k, 1)));
+  --glass-sheen-soft: rgba(255, 255, 255, calc(0.16 * var(--gt-glare-k, 1)));
+  --glass-shadow: rgba(15, 23, 42, 0.34);
+
+  /* 面板底色：数值越低越通透，越低也越考验文字对比度 */
+  --glass-tint: rgba(255, 255, 255, calc(0.22 * var(--gt-fill-k, 1)));   /* 原 .30：叠在外框/中栏之上会洗白 */
+  --glass-tint-strong: rgba(255, 255, 255, calc(0.46 * var(--gt-fill-k, 1)));
+
+  /* 输入框专属磨砂：填充分与模糊半径单独一档，方便只调输入区不影响其它面板 */
+  --glass-composer-fill: rgba(255, 255, 255, calc(0.16 * var(--gt-input-fill-k, 1)));
+  --glass-composer-blur: var(--gt-input-blur, 24px);
+  /* 对角受光：左上主高光强、右下副高光弱，两处都在圆角上"打亮" */
+  --glass-composer-glare: rgba(255, 255, 255, calc(0.68 * var(--gt-glare-k, 1)));
+  --glass-composer-glare-2: rgba(255, 255, 255, calc(0.38 * var(--gt-glare-k, 1)));
+  --glass-composer-rim: rgba(255, 255, 255, calc(0.96 * var(--gt-rim-k, 1)));
+
+  /* 浅色背板不写在这里，见下面的 body 规则（原因也写在那儿） */
+
+  /* ---- L1 token 重映射（浅色）---- */
+  --dsw-alias-bg-base: rgba(255, 255, 255, calc(0.14 * var(--gt-fill-k, 1)));   /* 原 .26：frame/centerCol/convRoot 三层叠加 */
+  --dsw-alias-bg-layer-1: rgba(255, 255, 255, calc(0.54 * var(--gt-fill-k, 1)));
+  --dsw-alias-bg-layer-2: rgba(255, 255, 255, calc(0.64 * var(--gt-fill-k, 1)));
+  --dsw-alias-bg-layer-3: rgba(255, 255, 255, calc(0.72 * var(--gt-fill-k, 1)));
+  --dsw-alias-bg-mask-1: rgba(15, 23, 42, 0.40);
+  --dsw-alias-bg-mask-2: rgba(15, 23, 42, 0.20);
+  --dsw-alias-bg-mask-3: rgba(15, 23, 42, 0.52);
+  --dsw-alias-bg-mask-photo: rgba(9, 14, 26, 0.86);
+  --dsw-alias-bg-module-platform: rgba(255, 255, 255, 0.46);
+  --dsw-alias-bg-multi-select: rgba(63, 99, 224, 0.16);
+  --dsw-alias-bg-overlay: rgba(252, 253, 255, 0.80);
+  --dsw-alias-bg-skeleton: rgba(15, 23, 42, 0.06);
+  --dsw-alias-border-inverted: rgba(255, 255, 255, 0.60);
+  --dsw-alias-border-inverted2: rgba(255, 255, 255, 0.78);
+  --dsw-alias-border-l1: rgba(15, 23, 42, 0.10);
+  --dsw-alias-border-l2: rgba(15, 23, 42, 0.14);
+  --dsw-alias-border-l2-darkmode-thin: rgba(15, 23, 42, 0.12);
+  --dsw-alias-border-l3: rgba(15, 23, 42, 0.20);
+  --dsw-alias-border-l4: rgba(15, 23, 42, 0.28);
+  --dsw-alias-brand-primary: #3f63e0;
+  --dsw-alias-brand-primary-invert: #ffffff;
+  --dsw-alias-brand-primary-new-colorprimary-new-color: #3f63e0;
+  --dsw-alias-brand-text: #16233d;
+  --dsw-alias-button-contrast-fill: #2f4ec4;
+  --dsw-alias-button-elevated-fill: rgba(255, 255, 255, 0.72);
+  --dsw-alias-button-floating-fill: rgba(255, 255, 255, 0.78);
+  --dsw-alias-button-floating-hover: rgba(255, 255, 255, 0.92);
+  --dsw-alias-button-ghost-active-border: rgba(63, 99, 224, 0.45);
+  --dsw-alias-button-ghost-active-fill: rgba(63, 99, 224, 0.14);
+  --dsw-alias-button-ghost-active-hover: rgba(63, 99, 224, 0.22);
+  --dsw-alias-button-info-fill: #3f63e0;
+  --dsw-alias-button-info-hover: #5578ee;
+  --dsw-alias-button-primary-dimmed: rgba(63, 99, 224, 0.18);
+  --dsw-alias-button-primary-fill: #3f63e0;
+  --dsw-alias-button-primary-hover: #5578ee;
+  --dsw-alias-button-tool-bar-fill: rgba(63, 99, 224, 0.42);
+  --dsw-alias-button-tool-bar-fill-invisible: rgba(63, 99, 224, 0.28);
+  --dsw-alias-button-tool-bar-hover: rgba(63, 99, 224, 0.56);
+  --dsw-alias-interactive-bg-active: rgba(63, 99, 224, 0.14);
+  --dsw-alias-interactive-bg-hover: rgba(15, 23, 42, 0.05);
+  --dsw-alias-interactive-bg-hover-accent: rgba(63, 99, 224, 0.12);
+  --dsw-alias-interactive-bg-hover-danger: rgba(192, 0, 0, 0.07);
+  --dsw-alias-interactive-bg-hover-solid: rgba(255, 255, 255, 0.82);
+  --dsw-alias-label-caption: #6b7894;
+  --dsw-alias-label-dimmed: #7c88a2;
+  --dsw-alias-label-primary: #0f1a2e;
+  --dsw-alias-label-primary-dimmed: #2b3856;
+  --dsw-alias-label-primary-foreground: #ffffff;
+  --dsw-alias-label-primary-inverted: #ffffff;
+  --dsw-alias-label-secondary: #33415c;
+  --dsw-alias-label-tertiary: #4a5872;
+  --dsw-alias-markdown-citation: rgba(255, 255, 255, 0.62);
+  --dsw-alias-markdown-code-block: rgba(255, 255, 255, 0.58);
+  --dsw-alias-markdown-code-block-banner: rgba(255, 255, 255, 0.66);
+  --dsw-alias-markdown-code-segment-selected: rgba(255, 255, 255, 0.92);
+  --dsw-alias-markdown-code-segment-unselected: rgba(255, 255, 255, 0.60);
+  --dsw-alias-markdown-inline-code: rgba(15, 23, 42, 0.06);
+  --dsw-alias-markdown-placeholder: rgba(255, 255, 255, 0.58);
+  --dsw-alias-markdown-tag: rgba(15, 23, 42, 0.06);
+  --dsw-alias-scrollbar-bg-l1: rgba(15, 23, 42, 0.16);
+  --dsw-alias-scrollbar-bg-l2: rgba(15, 23, 42, 0.16);
+  --dsw-alias-scrollbar-hover-l1: rgba(15, 23, 42, 0.32);
+  --dsw-alias-scrollbar-hover-l2: rgba(15, 23, 42, 0.32);
+  --dsw-alias-state-business-primary: #3f63e0;
+  --dsw-alias-state-business-tertiary: rgba(63, 99, 224, 0.16);
+  --dsw-alias-state-error-primary: #b3261e;
+  --dsw-alias-state-error-secondary: #d4574e;
+  --dsw-alias-state-success-primary: #1f7a4d;
+  --dsw-alias-state-success-secondary: #3f9d6a;
+  --dsw-alias-state-success-tertiary: rgba(31, 122, 77, 0.12);
+  --dsw-alias-state-warn-label: #8a5a12;
+  --dsw-alias-state-warn-primary: #b07a1e;
+  --dsw-alias-state-warn-secondary: #c9922f;
+  --dsw-alias-state-warn-tertiary: rgba(176, 122, 30, 0.14);
+  --dsw-alias-toast-bg: #2f4ec4;
+  --dsw-alias-tooltip-bg: rgba(255, 255, 255, 0.94);
+  --dsw-alias-tooltip-fg: #0f1a2e;
+  --dsw-specific-bubble: rgba(255, 255, 255, 0.70);
+  --dsw-specific-bubble-highlight: rgba(63, 99, 224, 0.16);
+  --dsw-specific-input-major: rgba(255, 255, 255, 0.62);
+  --dsw-specific-login-input: rgba(255, 255, 255, 0.62);
+  --dsw-specific-menu: rgba(255, 255, 255, 0.34);
+  --dsw-specific-selector: rgba(255, 255, 255, 0.84);
+  --dsw-specific-sidebar-fill: rgba(255, 255, 255, 0.12);   /* 原 .30：frame + sidebarCol 两层叠加 */
+  --dsw-specific-sidebar-nav-item-active: rgba(63, 99, 224, 0.14);
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(63, 99, 224, 0.40);
+  --dsw-specific-sidebar-nav-item-hover: rgba(15, 23, 42, 0.06);
+  --dsw-specific-tip: rgba(255, 255, 255, 0.72);
+}
+html[data-dsh-glass] body{
+  /* 玻璃参数：改这三个值就能整体调“厚度 / 通透度 / 饱和度” */
+  --glass-blur: var(--gt-blur, 24px);
+  --glass-saturate: var(--gt-sat, 175%);
+  --glass-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(1.04);
+
+  /* 玻璃的三层光：内描边（edge）、顶部高光（sheen）、外投影（shadow） */
+  --glass-edge: rgba(15, 23, 42, 0.14);
+  --glass-edge-strong: rgba(15, 23, 42, 0.22);
+  --glass-sheen: rgba(255, 255, 255, calc(0.6 * var(--gt-glare-k, 1)));
+  --glass-sheen-soft: rgba(255, 255, 255, calc(0.16 * var(--gt-glare-k, 1)));
+  --glass-shadow: rgba(15, 23, 42, 0.34);
+
+  /* 面板底色：数值越低越通透，越低也越考验文字对比度 */
+  --glass-tint: rgba(255, 255, 255, calc(0.22 * var(--gt-fill-k, 1)));   /* 原 .30：叠在外框/中栏之上会洗白 */
+  --glass-tint-strong: rgba(255, 255, 255, calc(0.46 * var(--gt-fill-k, 1)));
+
+  /* 输入框专属磨砂：填充分与模糊半径单独一档，方便只调输入区不影响其它面板 */
+  --glass-composer-fill: rgba(255, 255, 255, calc(0.16 * var(--gt-input-fill-k, 1)));
+  --glass-composer-blur: var(--gt-input-blur, 24px);
+  /* 对角受光：左上主高光强、右下副高光弱，两处都在圆角上"打亮" */
+  --glass-composer-glare: rgba(255, 255, 255, calc(0.68 * var(--gt-glare-k, 1)));
+  --glass-composer-glare-2: rgba(255, 255, 255, calc(0.38 * var(--gt-glare-k, 1)));
+  --glass-composer-rim: rgba(255, 255, 255, calc(0.96 * var(--gt-rim-k, 1)));
+
+  /* 浅色背板不写在这里，见下面的 body 规则（原因也写在那儿） */
+
+  /* ---- L1 token 重映射（浅色）---- */
+  --dsw-alias-bg-base: rgba(255, 255, 255, calc(0.14 * var(--gt-fill-k, 1)));   /* 原 .26：frame/centerCol/convRoot 三层叠加 */
+  --dsw-alias-bg-layer-1: rgba(255, 255, 255, calc(0.54 * var(--gt-fill-k, 1)));
+  --dsw-alias-bg-layer-2: rgba(255, 255, 255, calc(0.64 * var(--gt-fill-k, 1)));
+  --dsw-alias-bg-layer-3: rgba(255, 255, 255, calc(0.72 * var(--gt-fill-k, 1)));
+  --dsw-alias-bg-mask-1: rgba(15, 23, 42, 0.40);
+  --dsw-alias-bg-mask-2: rgba(15, 23, 42, 0.20);
+  --dsw-alias-bg-mask-3: rgba(15, 23, 42, 0.52);
+  --dsw-alias-bg-mask-photo: rgba(9, 14, 26, 0.86);
+  --dsw-alias-bg-module-platform: rgba(255, 255, 255, 0.46);
+  --dsw-alias-bg-multi-select: rgba(63, 99, 224, 0.16);
+  --dsw-alias-bg-overlay: rgba(252, 253, 255, 0.80);
+  --dsw-alias-bg-skeleton: rgba(15, 23, 42, 0.06);
+  --dsw-alias-border-inverted: rgba(255, 255, 255, 0.60);
+  --dsw-alias-border-inverted2: rgba(255, 255, 255, 0.78);
+  --dsw-alias-border-l1: rgba(15, 23, 42, 0.10);
+  --dsw-alias-border-l2: rgba(15, 23, 42, 0.14);
+  --dsw-alias-border-l2-darkmode-thin: rgba(15, 23, 42, 0.12);
+  --dsw-alias-border-l3: rgba(15, 23, 42, 0.20);
+  --dsw-alias-border-l4: rgba(15, 23, 42, 0.28);
+  --dsw-alias-brand-primary: #3f63e0;
+  --dsw-alias-brand-primary-invert: #ffffff;
+  --dsw-alias-brand-primary-new-colorprimary-new-color: #3f63e0;
+  --dsw-alias-brand-text: #16233d;
+  --dsw-alias-button-contrast-fill: #2f4ec4;
+  --dsw-alias-button-elevated-fill: rgba(255, 255, 255, 0.72);
+  --dsw-alias-button-floating-fill: rgba(255, 255, 255, 0.78);
+  --dsw-alias-button-floating-hover: rgba(255, 255, 255, 0.92);
+  --dsw-alias-button-ghost-active-border: rgba(63, 99, 224, 0.45);
+  --dsw-alias-button-ghost-active-fill: rgba(63, 99, 224, 0.14);
+  --dsw-alias-button-ghost-active-hover: rgba(63, 99, 224, 0.22);
+  --dsw-alias-button-info-fill: #3f63e0;
+  --dsw-alias-button-info-hover: #5578ee;
+  --dsw-alias-button-primary-dimmed: rgba(63, 99, 224, 0.18);
+  --dsw-alias-button-primary-fill: #3f63e0;
+  --dsw-alias-button-primary-hover: #5578ee;
+  --dsw-alias-button-tool-bar-fill: rgba(63, 99, 224, 0.42);
+  --dsw-alias-button-tool-bar-fill-invisible: rgba(63, 99, 224, 0.28);
+  --dsw-alias-button-tool-bar-hover: rgba(63, 99, 224, 0.56);
+  --dsw-alias-interactive-bg-active: rgba(63, 99, 224, 0.14);
+  --dsw-alias-interactive-bg-hover: rgba(15, 23, 42, 0.05);
+  --dsw-alias-interactive-bg-hover-accent: rgba(63, 99, 224, 0.12);
+  --dsw-alias-interactive-bg-hover-danger: rgba(192, 0, 0, 0.07);
+  --dsw-alias-interactive-bg-hover-solid: rgba(255, 255, 255, 0.82);
+  --dsw-alias-label-caption: #6b7894;
+  --dsw-alias-label-dimmed: #7c88a2;
+  --dsw-alias-label-primary: #0f1a2e;
+  --dsw-alias-label-primary-dimmed: #2b3856;
+  --dsw-alias-label-primary-foreground: #ffffff;
+  --dsw-alias-label-primary-inverted: #ffffff;
+  --dsw-alias-label-secondary: #33415c;
+  --dsw-alias-label-tertiary: #4a5872;
+  --dsw-alias-markdown-citation: rgba(255, 255, 255, 0.62);
+  --dsw-alias-markdown-code-block: rgba(255, 255, 255, 0.58);
+  --dsw-alias-markdown-code-block-banner: rgba(255, 255, 255, 0.66);
+  --dsw-alias-markdown-code-segment-selected: rgba(255, 255, 255, 0.92);
+  --dsw-alias-markdown-code-segment-unselected: rgba(255, 255, 255, 0.60);
+  --dsw-alias-markdown-inline-code: rgba(15, 23, 42, 0.06);
+  --dsw-alias-markdown-placeholder: rgba(255, 255, 255, 0.58);
+  --dsw-alias-markdown-tag: rgba(15, 23, 42, 0.06);
+  --dsw-alias-scrollbar-bg-l1: rgba(15, 23, 42, 0.16);
+  --dsw-alias-scrollbar-bg-l2: rgba(15, 23, 42, 0.16);
+  --dsw-alias-scrollbar-hover-l1: rgba(15, 23, 42, 0.32);
+  --dsw-alias-scrollbar-hover-l2: rgba(15, 23, 42, 0.32);
+  --dsw-alias-state-business-primary: #3f63e0;
+  --dsw-alias-state-business-tertiary: rgba(63, 99, 224, 0.16);
+  --dsw-alias-state-error-primary: #b3261e;
+  --dsw-alias-state-error-secondary: #d4574e;
+  --dsw-alias-state-success-primary: #1f7a4d;
+  --dsw-alias-state-success-secondary: #3f9d6a;
+  --dsw-alias-state-success-tertiary: rgba(31, 122, 77, 0.12);
+  --dsw-alias-state-warn-label: #8a5a12;
+  --dsw-alias-state-warn-primary: #b07a1e;
+  --dsw-alias-state-warn-secondary: #c9922f;
+  --dsw-alias-state-warn-tertiary: rgba(176, 122, 30, 0.14);
+  --dsw-alias-toast-bg: #2f4ec4;
+  --dsw-alias-tooltip-bg: rgba(255, 255, 255, 0.94);
+  --dsw-alias-tooltip-fg: #0f1a2e;
+  --dsw-specific-bubble: rgba(255, 255, 255, 0.70);
+  --dsw-specific-bubble-highlight: rgba(63, 99, 224, 0.16);
+  --dsw-specific-input-major: rgba(255, 255, 255, 0.62);
+  --dsw-specific-login-input: rgba(255, 255, 255, 0.62);
+  --dsw-specific-menu: rgba(255, 255, 255, 0.34);
+  --dsw-specific-selector: rgba(255, 255, 255, 0.84);
+  --dsw-specific-sidebar-fill: rgba(255, 255, 255, 0.12);   /* 原 .30：frame + sidebarCol 两层叠加 */
+  --dsw-specific-sidebar-nav-item-active: rgba(63, 99, 224, 0.14);
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(63, 99, 224, 0.40);
+  --dsw-specific-sidebar-nav-item-hover: rgba(15, 23, 42, 0.06);
+  --dsw-specific-tip: rgba(255, 255, 255, 0.72);
+}/* 浅色主题背板：挂在 body 上。
+   :root 里的 background 会被皮肤中心克隆到 html[data-dsh-skin] body 并在作用域上重置，
+   直接写 body 才能稳定生效；深色那一段在同一位置用 body[data-ds-dark-theme] 覆盖它。 */html[data-dsh-glass] body{
+  color: #0f1a2e;
+  /* !important 是必须的：皮肤中心切换皮肤时会往 body 的内联 style 上写
+     background-color/background-image，内联样式优先级高于普通样式表规则，
+     不加 !important 渐变背景会被永久顶掉（表现为只剩“不透明度”还能调）。 */
+  background-color: #e7edf8 !important;
+  background-image: var(--gt-bg-light) !important;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
+}/* 深色主题：背板交给 body（官方暗色属性打在 body 上），面板转成“烟熏玻璃” */html[data-dsh-glass] body[data-ds-dark-theme]{
+  --glass-edge: rgba(255, 255, 255, 0.10);
+  --glass-edge-strong: rgba(255, 255, 255, 0.16);
+  --glass-sheen: rgba(255, 255, 255, calc(0.14 * var(--gt-glare-k, 1)));
+  --glass-sheen-soft: rgba(255, 255, 255, calc(0.04 * var(--gt-glare-k, 1)));
+  --glass-shadow: rgba(0, 0, 0, 0.55);
+  --glass-tint: rgba(18, 25, 40, calc(0.28 * var(--gt-fill-k, 1)));
+  --glass-tint-strong: rgba(24, 33, 52, calc(0.62 * var(--gt-fill-k, 1)));
+  --glass-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(0.98);
+
+  /* 输入框专属磨砂（深色）：底色更沉，高光更弱，避免在暗背景上发灰 */
+  --glass-composer-fill: rgba(12, 18, 32, calc(0.3 * var(--gt-input-fill-k, 1)));
+  --glass-composer-blur: var(--gt-input-blur, 24px);
+  --glass-composer-glare: rgba(255, 255, 255, calc(0.13 * var(--gt-glare-k, 1)));
+  --glass-composer-glare-2: rgba(255, 255, 255, calc(0.1 * var(--gt-glare-k, 1)));
+  --glass-composer-rim: rgba(255, 255, 255, calc(0.32 * var(--gt-rim-k, 1)));
+
+  color: #e9eefb;
+  background-color: #070c18 !important;
+  background-image: var(--gt-bg-dark) !important;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
+
+  --dsw-alias-bg-base: rgba(10, 15, 28, calc(0.18 * var(--gt-fill-k, 1)));
+  --dsw-alias-bg-layer-1: rgba(18, 25, 40, calc(0.52 * var(--gt-fill-k, 1)));
+  --dsw-alias-bg-layer-2: rgba(24, 33, 52, calc(0.62 * var(--gt-fill-k, 1)));
+  --dsw-alias-bg-layer-3: rgba(30, 41, 62, calc(0.7 * var(--gt-fill-k, 1)));
+  --dsw-alias-bg-mask-1: rgba(0, 0, 0, 0.60);
+  --dsw-alias-bg-mask-2: rgba(0, 0, 0, 0.32);
+  --dsw-alias-bg-mask-3: rgba(0, 0, 0, 0.72);
+  --dsw-alias-bg-mask-photo: rgba(4, 7, 14, 0.90);
+  --dsw-alias-bg-module-platform: rgba(24, 33, 52, 0.62);
+  --dsw-alias-bg-multi-select: rgba(124, 151, 255, 0.20);
+  --dsw-alias-bg-overlay: rgba(12, 18, 32, 0.82);
+  --dsw-alias-bg-skeleton: rgba(255, 255, 255, 0.06);
+  --dsw-alias-border-inverted: rgba(255, 255, 255, 0.60);
+  --dsw-alias-border-inverted2: rgba(255, 255, 255, 0.78);
+  --dsw-alias-border-l1: rgba(255, 255, 255, 0.08);
+  --dsw-alias-border-l2: rgba(255, 255, 255, 0.12);
+  --dsw-alias-border-l2-darkmode-thin: rgba(255, 255, 255, 0.10);
+  --dsw-alias-border-l3: rgba(255, 255, 255, 0.18);
+  --dsw-alias-border-l4: rgba(255, 255, 255, 0.26);
+  --dsw-alias-brand-primary: #7c97ff;
+  --dsw-alias-brand-primary-invert: #0a0f1c;
+  --dsw-alias-brand-primary-new-colorprimary-new-color: #7c97ff;
+  --dsw-alias-brand-text: #cfd9ff;
+  --dsw-alias-button-contrast-fill: #3c58c8;
+  --dsw-alias-button-elevated-fill: rgba(24, 33, 52, 0.78);
+  --dsw-alias-button-floating-fill: rgba(20, 28, 45, 0.86);
+  --dsw-alias-button-floating-hover: rgba(34, 46, 72, 0.92);
+  --dsw-alias-button-ghost-active-border: rgba(124, 151, 255, 0.45);
+  --dsw-alias-button-ghost-active-fill: rgba(124, 151, 255, 0.18);
+  --dsw-alias-button-ghost-active-hover: rgba(124, 151, 255, 0.26);
+  --dsw-alias-button-info-fill: #3c58c8;
+  --dsw-alias-button-info-hover: #4f6ce0;
+  --dsw-alias-button-primary-dimmed: rgba(124, 151, 255, 0.24);
+  --dsw-alias-button-primary-fill: #3c58c8;
+  --dsw-alias-button-primary-hover: #4f6ce0;
+  --dsw-alias-button-tool-bar-fill: rgba(124, 151, 255, 0.42);
+  --dsw-alias-button-tool-bar-fill-invisible: rgba(124, 151, 255, 0.28);
+  --dsw-alias-button-tool-bar-hover: rgba(124, 151, 255, 0.58);
+  --dsw-alias-interactive-bg-active: rgba(124, 151, 255, 0.18);
+  --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.06);
+  --dsw-alias-interactive-bg-hover-accent: rgba(124, 151, 255, 0.16);
+  --dsw-alias-interactive-bg-hover-danger: rgba(224, 92, 92, 0.14);
+  --dsw-alias-interactive-bg-hover-solid: rgba(34, 46, 72, 0.92);
+  --dsw-alias-label-caption: #7d88a3;
+  --dsw-alias-label-dimmed: #6b7691;
+  --dsw-alias-label-primary: #e9eefb;
+  --dsw-alias-label-primary-dimmed: #c6d0e6;
+  --dsw-alias-label-primary-foreground: #ffffff;
+  --dsw-alias-label-primary-inverted: #0a0f1c;
+  --dsw-alias-label-secondary: #b7c2d8;
+  --dsw-alias-label-tertiary: #8e9ab4;
+  --dsw-alias-markdown-citation: rgba(18, 25, 40, 0.66);
+  --dsw-alias-markdown-code-block: rgba(10, 16, 30, 0.62);
+  --dsw-alias-markdown-code-block-banner: rgba(14, 21, 36, 0.72);
+  --dsw-alias-markdown-code-segment-selected: rgba(38, 50, 79, 0.90);
+  --dsw-alias-markdown-code-segment-unselected: rgba(18, 25, 40, 0.70);
+  --dsw-alias-markdown-inline-code: rgba(255, 255, 255, 0.08);
+  --dsw-alias-markdown-placeholder: rgba(18, 25, 40, 0.70);
+  --dsw-alias-markdown-tag: rgba(255, 255, 255, 0.08);
+  --dsw-alias-scrollbar-bg-l1: rgba(255, 255, 255, 0.16);
+  --dsw-alias-scrollbar-bg-l2: rgba(255, 255, 255, 0.16);
+  --dsw-alias-scrollbar-hover-l1: rgba(255, 255, 255, 0.32);
+  --dsw-alias-scrollbar-hover-l2: rgba(255, 255, 255, 0.32);
+  --dsw-alias-state-business-primary: #7c97ff;
+  --dsw-alias-state-business-tertiary: rgba(124, 151, 255, 0.20);
+  --dsw-alias-state-error-primary: #e0736b;
+  --dsw-alias-state-error-secondary: #e88f88;
+  --dsw-alias-state-success-primary: #57b98a;
+  --dsw-alias-state-success-secondary: #6fc79b;
+  --dsw-alias-state-success-tertiary: rgba(87, 185, 138, 0.18);
+  --dsw-alias-state-warn-label: #d9a94f;
+  --dsw-alias-state-warn-primary: #d9a94f;
+  --dsw-alias-state-warn-secondary: #e3bb6d;
+  --dsw-alias-state-warn-tertiary: rgba(217, 169, 79, 0.18);
+  --dsw-alias-toast-bg: #3c58c8;
+  --dsw-alias-tooltip-bg: rgba(18, 25, 40, 0.94);
+  --dsw-alias-tooltip-fg: #e9eefb;
+  --dsw-specific-bubble: rgba(30, 41, 62, 0.72);
+  --dsw-specific-bubble-highlight: rgba(124, 151, 255, 0.22);
+  --dsw-specific-input-major: rgba(18, 25, 40, 0.62);
+  --dsw-specific-login-input: rgba(18, 25, 40, 0.62);
+  --dsw-specific-menu: rgba(14, 21, 36, 0.44);
+  --dsw-specific-selector: rgba(20, 28, 45, 0.90);
+  --dsw-specific-sidebar-fill: rgba(10, 16, 30, 0.16);
+  --dsw-specific-sidebar-nav-item-active: rgba(124, 151, 255, 0.18);
+  --dsw-specific-sidebar-nav-item-active-accent: rgba(124, 151, 255, 0.45);
+  --dsw-specific-sidebar-nav-item-hover: rgba(255, 255, 255, 0.06);
+  --dsw-specific-tip: rgba(20, 28, 45, 0.86);
+}/* --------------------------------------------------------------------------
+   2) 玻璃面板：四层叠加 = 顶部高光渐变 + 半透明底色 + 内描边 + 外投影
+   -------------------------------------------------------------------------- *//* 左导航列：磨砂最重的一层，给整页定调 */html[data-dsh-glass] [data-dsh-surface="sidebar"],
+html[data-dsh-glass] [data-slot="sidebar"]{
+  background-color: var(--glass-tint);
+  background-image: linear-gradient(
+    180deg,
+    var(--glass-sheen) 0%,
+    var(--glass-sheen-soft) 34%,
+    transparent 72%
+  );
+  backdrop-filter: var(--glass-filter);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 var(--glass-sheen),
+    18px 0 40px -32px var(--glass-shadow);
+}/* 中栏：只上底色不上模糊——它承载弹出层与浮层，避免成为 fixed 后代的包含块。
+   该元素就是宿主的 .mP3x-q_centerCol，宿主本身已经给它刷过一层底色，
+   这里再刷一层只会把 body 上的彩色渐变再洗白一档，因此交给外框透出即可。 */html[data-dsh-glass] [data-dsh-surface="conversation"]{
+  background-color: transparent;
+}/* 会话头：贴在滚动口顶部的第二条玻璃带 */html[data-dsh-glass] [data-dsh-surface="session-header"],
+html[data-dsh-glass] [data-slot="conversation.session.header"]{
+  background-color: var(--glass-tint);
+  background-image: linear-gradient(180deg, var(--glass-sheen) 0%, transparent 100%);
+  backdrop-filter: var(--glass-filter);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 -1px 0 var(--glass-edge),
+    inset 0 1px 0 var(--glass-sheen);
+}/* 输入区：真·磨砂玻璃。
+   宿主 DOM：`[data-slot="conversation.composer"]`（composer outlet，被 skin-center 打上
+   data-dsh-surface="composer"）只是外层槽位；真正画底色、带圆角的是里面的
+   `[data-composer-card]`。所以玻璃必须挂在卡片上，外层只做"清空"——
+   否则卡片自己的 --dsw-specific-input-major 实心底色会把磨砂层整个盖住，
+   这就是它此前看起来只有"半透明白底 + 一圈边"的原因。
+   卡片本身不设 backdrop-filter，模糊全部交给 ::before：既躲开 backdrop root
+   让内部菜单失真，也躲开 fixed 后代的包含块问题。 */html[data-dsh-glass] [data-dsh-surface="composer"],
+html[data-dsh-glass] [data-slot="conversation.composer"]{
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}/* 旧壳（无 data-composer-card）退化为 outlet 自己当卡片，用 :has 排除，避免两层叠加 */html[data-dsh-glass] [data-composer-card],
+html[data-dsh-glass] [data-slot="conversation.composer"]:not(:has([data-composer-card])){
+  position: relative;
+  isolation: isolate;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  /* 圆角交给宿主，::before 用 inherit 跟随，避免和宿主的半径打架 */
+}html[data-dsh-glass] [data-composer-card]::before,
+html[data-dsh-glass] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::before{
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: var(--glass-composer-fill);
+  background-image:
+    /* 左上角主高光：从圆角向内衰减的一团柔光 */
+    radial-gradient(78% 108% at 0% 0%, var(--glass-composer-glare) 0%, transparent 52%),
+    /* 右下角副高光：方向相反、强度更弱，形成对角受光 */
+    radial-gradient(74% 104% at 100% 100%, var(--glass-composer-glare-2) 0%, transparent 50%),
+    linear-gradient(180deg, var(--glass-sheen-soft) 0%, transparent 46%);
+  backdrop-filter: blur(var(--glass-composer-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-composer-blur)) saturate(var(--glass-saturate));
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge-strong),
+    inset 0 1px 0 var(--glass-composer-glare),
+    inset 0 -12px 24px -20px var(--glass-shadow),
+    0 24px 52px -32px var(--glass-shadow),
+    0 4px 14px -8px var(--glass-shadow);
+}/* 镜面收边：遮罩只留 1px 渐变描边。光从左上来、在右下角再收一次亮，
+   中间段几乎熄灭——真实玻璃的高光边不是均匀一圈。 */html[data-dsh-glass] [data-composer-card]::after,
+html[data-dsh-glass] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::after{
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    var(--glass-composer-rim) 0%,
+    rgba(255, 255, 255, 0.14) 24%,
+    rgba(255, 255, 255, 0.02) 50%,
+    rgba(255, 255, 255, 0.14) 76%,
+    var(--glass-composer-rim) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}/* 右详情列：与左栏对称的第二块大玻璃 */html[data-dsh-glass] [data-dsh-surface="details"],
+html[data-dsh-glass] [data-rightbar-col]{
+  background-color: var(--glass-tint);
+  background-image: linear-gradient(
+    180deg,
+    var(--glass-sheen) 0%,
+    var(--glass-sheen-soft) 30%,
+    transparent 70%
+  );
+  backdrop-filter: var(--glass-filter);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 var(--glass-sheen),
+    -18px 0 40px -32px var(--glass-shadow);
+}/* 设置模态与各类对话框：悬在背板之上的一整片厚玻璃 */html[data-dsh-glass] [role="dialog"]{
+  background-color: var(--dsw-alias-bg-overlay);
+  background-image: linear-gradient(180deg, var(--glass-sheen) 0%, transparent 46%);
+  backdrop-filter: var(--glass-filter);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge-strong),
+    inset 0 1px 0 var(--glass-sheen),
+    0 32px 80px -40px var(--glass-shadow),
+    0 2px 12px -8px var(--glass-shadow);
+}/* 菜单 / 选择器：宿主已经在 [data-menu-material] 里画了一层玻璃面，
+   里面的 role=menu 列表不要再叠一层白底 —— 两层相加会发白、发死。
+   注意：role="menu"/"listbox" 就长在 [data-menu-material] 同一个元素上，
+   所以必须写“同元素”选择器，只写后代选择器命不中。 */html[data-dsh-glass] [data-menu-material][role="menu"],
+html[data-dsh-glass] [data-menu-material][role="listbox"],
+html[data-dsh-glass] [data-menu-material] [role="menu"],
+html[data-dsh-glass] [data-menu-material] [role="listbox"]{
+  background-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}/* 不在材质层里的菜单兜底：只给很薄的一层，避免完全透明 */html[data-dsh-glass] [role="menu"],
+html[data-dsh-glass] [role="listbox"]{
+  background-color: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(150%);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    0 24px 48px -28px var(--glass-shadow);
+}/* 提示气泡：浅色下是白玻璃、深色下是烟熏玻璃，文字用 tooltip 前景色 */html[data-dsh-glass] [role="tooltip"]{
+  background-color: var(--dsw-alias-tooltip-bg);
+  color: var(--dsw-alias-tooltip-fg);
+  backdrop-filter: blur(calc(var(--gt-blur) * 0.5000)) saturate(150%);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    0 14px 32px -20px var(--glass-shadow);
+}/* --------------------------------------------------------------------------
+   3) 文字与滚动：保证玻璃上的可读性
+   -------------------------------------------------------------------------- *//* 正文不描边、不加阴影——玻璃的对比度靠底色撑，任何 text-shadow 都会显脏 */html[data-dsh-glass] [data-dsh-part="message-body"]{
+  text-shadow: none;
+}html[data-dsh-glass] ::selection{
+  background: rgba(63, 99, 224, 0.26);
+  color: inherit;
+}html[data-dsh-glass] body[data-ds-dark-theme]::selection{
+  background: rgba(124, 151, 255, 0.32);
+}html[data-dsh-glass] :focus-visible{
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 2px;
+}/* 滚动条压细一档，减少在磨砂面板上的视觉噪声 */html[data-dsh-glass] ::-webkit-scrollbar{
+  width: 10px;
+  height: 10px;
+}html[data-dsh-glass] ::-webkit-scrollbar-thumb{
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 6px;
+}html[data-dsh-glass] ::-webkit-scrollbar-thumb:hover{
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}/* --------------------------------------------------------------------------
+   4) 代码与表格：玻璃上的实底块，避免代码被背板花纹干扰
+   -------------------------------------------------------------------------- */html[data-dsh-glass] pre,
+html[data-dsh-glass] code{
+  text-shadow: none;
+}/* --------------------------------------------------------------------------
+   5) 极简降级：不支持背景模糊时，把面板透明度整体拉高，宁可少一点玻璃感，
+      也不让文字压在光斑上读不清
+   -------------------------------------------------------------------------- */@supports not (backdrop-filter: blur(2px)){html[data-dsh-glass]{
+    --glass-tint: rgba(255, 255, 255, 0.82);
+    --glass-tint-strong: rgba(255, 255, 255, 0.90);
+  }
+html[data-dsh-glass] body{
+    --glass-tint: rgba(255, 255, 255, 0.82);
+    --glass-tint-strong: rgba(255, 255, 255, 0.90);
+  }html[data-dsh-glass] body[data-ds-dark-theme]{
+    --glass-tint: rgba(14, 21, 36, 0.88);
+    --glass-tint-strong: rgba(20, 28, 45, 0.92);
+  }
+}/* 高对比度偏好：直接退到近实底，系统级无障碍设置优先于玻璃观感 */@media (prefers-contrast: more){html[data-dsh-glass]{
+    --glass-tint: rgba(255, 255, 255, 0.94);
+    --glass-tint-strong: rgba(255, 255, 255, 0.98);
+    --glass-edge: rgba(15, 23, 42, 0.24);
+    --glass-edge-strong: rgba(15, 23, 42, 0.34);
+  }
+html[data-dsh-glass] body{
+    --glass-tint: rgba(255, 255, 255, 0.94);
+    --glass-tint-strong: rgba(255, 255, 255, 0.98);
+    --glass-edge: rgba(15, 23, 42, 0.24);
+    --glass-edge-strong: rgba(15, 23, 42, 0.34);
+  }html[data-dsh-glass] body[data-ds-dark-theme]{
+    --glass-tint: rgba(10, 15, 28, 0.96);
+    --glass-tint-strong: rgba(18, 25, 40, 0.98);
+    --glass-edge: rgba(255, 255, 255, 0.24);
+    --glass-edge-strong: rgba(255, 255, 255, 0.34);
+  }
+}/* ===================================================================
+   对话内容玻璃边框（追加层 v2）
+   覆盖对象：用户气泡 / 助手正文 / 工具卡 / 思考行 / 文件卡 / 代码块
+   玻璃四层 = 半透明冷调底 + 1px 高光描边 + 外圈发丝线 + 负扩散投影
+   =================================================================== */html[data-dsh-glass]{
+  --glass-card-fill: rgba(232, 238, 252, 0.55);
+  --glass-card-hi: rgba(255, 255, 255, 0.85);
+  --glass-card-rim: rgba(255, 255, 255, 0.85);
+  --glass-card-hair: rgba(74, 96, 158, 0.16);
+  --glass-card-shadow: rgba(38, 54, 96, 0.32);
+  --glass-card-blur: calc(var(--gt-blur, 24px) * 0.5);
+}
+html[data-dsh-glass] body{
+  --glass-card-fill: rgba(232, 238, 252, 0.55);
+  --glass-card-hi: rgba(255, 255, 255, 0.85);
+  --glass-card-rim: rgba(255, 255, 255, 0.85);
+  --glass-card-hair: rgba(74, 96, 158, 0.16);
+  --glass-card-shadow: rgba(38, 54, 96, 0.32);
+  --glass-card-blur: calc(var(--gt-blur, 24px) * 0.5);
+}html[data-dsh-glass] body[data-ds-dark-theme]{
+  --glass-card-fill: rgba(18, 26, 44, 0.62);
+  --glass-card-hi: rgba(255, 255, 255, 0.12);
+  --glass-card-rim: rgba(255, 255, 255, 0.18);
+  --glass-card-hair: rgba(0, 0, 0, 0.45);
+  --glass-card-shadow: rgba(0, 0, 0, 0.66);
+}/* 0) 会话根组件自带第二层白底，会垫在所有卡片后面，先让它透出来 */html[data-dsh-glass] [class*="an3WzG_root"]{
+  background-color: transparent;
+}/* 1) 用户消息气泡：保留宿主底色，只加玻璃描边与投影 */html[data-dsh-glass] .LOmM4q_userRow .LOmM4q_userStack > *{
+  border-radius: 16px;
+  border: 1px solid var(--glass-card-rim);
+  backdrop-filter: blur(var(--glass-card-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(var(--glass-saturate));
+  box-shadow:
+    inset 0 1px 0 var(--glass-card-hi),
+    0 0 0 1px var(--glass-card-hair),
+    0 14px 30px -24px var(--glass-card-shadow);
+}/* 2) 助手正文：玻璃卡 */html[data-dsh-glass] .xMeOpW_root{
+  padding: 14px 18px;
+  margin: 8px 0;
+  border-radius: 18px;
+  border: 1px solid var(--glass-card-rim);
+  background-color: var(--glass-card-fill) !important;
+  background-image:
+    linear-gradient(158deg, var(--glass-card-hi) 0%, rgba(255, 255, 255, 0) 38%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 46%);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.7)) saturate(var(--glass-saturate));
+  box-shadow:
+    inset 0 1px 0 var(--glass-card-hi),
+    0 0 0 1px var(--glass-card-hair),
+    0 24px 46px -30px var(--glass-card-shadow);
+}/* 3) 工具调用卡 / 思考行 / 文件卡 / 变更块 */html[data-dsh-glass] .cr4P6W_card,
+html[data-dsh-glass] .ZG377q_card,
+html[data-dsh-glass] .VJlF5q_row,
+html[data-dsh-glass] .BE0jCW_body,
+html[data-dsh-glass] .hSzSIW_body,
+html[data-dsh-glass] .EqXNNG_body,
+html[data-dsh-glass] .iFrn8G_body,
+html[data-dsh-glass] .LOmM4q_fileCard{
+  border-radius: 14px !important;
+  border: 1px solid var(--glass-card-rim) !important;
+  background-color: var(--glass-card-fill) !important;
+  backdrop-filter: blur(var(--glass-card-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(var(--glass-saturate));
+  box-shadow:
+    inset 0 1px 0 var(--glass-card-hi),
+    0 0 0 1px var(--glass-card-hair),
+    0 14px 28px -24px var(--glass-card-shadow) !important;
+}/* 4) Markdown 代码块：玻璃壳 + 更实的底，保证代码对比度 */html[data-dsh-glass] .md-code-block{
+  border-radius: 12px !important;
+  border: 1px solid var(--glass-card-rim) !important;
+  background-color: rgba(236, 240, 252, 0.72) !important;
+  box-shadow:
+    inset 0 1px 0 var(--glass-card-hi),
+    0 0 0 1px var(--glass-card-hair),
+    0 12px 24px -22px var(--glass-card-shadow) !important;
+  overflow: hidden;
+}html[data-dsh-glass] body[data-ds-dark-theme] .md-code-block{
+  background-color: rgba(10, 16, 30, 0.72) !important;
+}/* 5) 正在流式输出的行不吃玻璃底，避免闪烁 */html[data-dsh-glass] .V4vHZW_running .xMeOpW_root{
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}/* ===================================================================
+   左侧导航整列：磨砂玻璃面板（追加层 v3）
+   与对话内容卡共用同一套玻璃参数：半透明冷调底 + 1px 高光描边 +
+   外圈发丝线 + 圆角 18px + 背景模糊。只改视觉，不改布局与尺寸。
+   =================================================================== */html[data-dsh-glass] [class*="sidebarCol"]{
+  border-radius: 18px;
+  background-color: var(--glass-card-fill) !important;
+  background-image:
+    linear-gradient(158deg, var(--glass-card-hi) 0%, rgba(255, 255, 255, 0) 40%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 46%);
+  /* 刻意不在这层写 backdrop-filter：侧栏里「收起侧边栏」按钮是 `position:fixed;
+     left:12px; top:2px`（宿主 `.wtg9ga_toggle`，靠 fixed 逃到 32px 标题条里）。
+     一旦祖先有 backdrop-filter/filter/transform，这个 fixed 元素的包含块就从窗口
+     变成侧栏列，按钮会掉进侧栏、正好压在 deepseek logo 上。背景是平滑渐变，
+     这层磨砂本来也模糊不出差别，所以模糊留给内容卡，面板只做色面 + 描边。 */
+  box-shadow:
+    inset 0 1px 0 var(--glass-card-hi),
+    inset 0 0 0 1px var(--glass-card-rim),
+    0 0 0 1px var(--glass-card-hair),
+    0 24px 46px -30px var(--glass-card-shadow);
+}/* 内层 aside 不再重复上底色与模糊，否则面板会被叠白 */html[data-dsh-glass] [data-dsh-surface="sidebar"],
+html[data-dsh-glass] [data-slot="sidebar"]{
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}/* ==================================================================
+   v4 · 布局与参考图质感
+   ------------------------------------------------------------------
+   参考图是手机控制中心的双层：模糊彩照底 + 极淡的白色浮层 + 顶部一条
+   1px 高光 + 几乎为零的投影 + 大圆角。
+   本层做三件事：
+     1) 骨架：窗口 = 壁纸；左/中/右三栏 = 三张独立圆角卡片（B 双卡片
+        方案的落地形态），卡片之间留 8px 缝露出壁纸；
+     2) 质感：面板只留「淡填充 + 顶部 1px 高光 + 轻投影」，去掉原来
+        的 1px 全包围描边与重投影（那是"盒中盒"观感的来源）；
+     3) 底部输入面板：并入同一套玻璃语言（磨砂仍挂 ::before，卡片本体
+        不设 backdrop-filter，避免 fixed 后代包含块问题复发）。
+   ================================================================== *//* ---- 4.1 新材质变量（浅色）---- */html[data-dsh-glass]{
+  /* 大面板：几乎只是一层雾，壁纸的颜色要能透上来 */
+  --panel-fill: rgba(255, 255, 255, calc(0.2 * var(--gt-fill-k, 1)));
+  --panel-fill-strong: rgba(255, 255, 255, calc(0.32 * var(--gt-fill-k, 1)));
+  --panel-hi: rgba(255, 255, 255, calc(0.55 * var(--gt-glare-k, 1)));
+  --panel-shadow: rgba(24, 38, 74, 0.30);
+  --panel-radius: calc(24px * var(--gt-radius-k, 1));
+
+  /* 内容卡：比面板实一点，保证长文读得清，但仍弱于旧版 55% */
+  --card-fill: rgba(255, 255, 255, calc(0.28 * var(--gt-fill-k, 1)));
+  --card-fill-strong: rgba(255, 255, 255, calc(0.4 * var(--gt-fill-k, 1)));
+  --card-hi: rgba(255, 255, 255, calc(0.62 * var(--gt-glare-k, 1)));
+  --card-shadow: rgba(24, 38, 74, 0.26);
+  --card-radius: calc(18px * var(--gt-radius-k, 1));
+  --card-radius-sm: calc(14px * var(--gt-radius-k, 1));
+  --code-fill: rgba(255, 255, 255, calc(0.58 * var(--gt-fill-k, 1)));
+}
+html[data-dsh-glass] body{
+  /* 大面板：几乎只是一层雾，壁纸的颜色要能透上来 */
+  --panel-fill: rgba(255, 255, 255, calc(0.2 * var(--gt-fill-k, 1)));
+  --panel-fill-strong: rgba(255, 255, 255, calc(0.32 * var(--gt-fill-k, 1)));
+  --panel-hi: rgba(255, 255, 255, calc(0.55 * var(--gt-glare-k, 1)));
+  --panel-shadow: rgba(24, 38, 74, 0.30);
+  --panel-radius: calc(24px * var(--gt-radius-k, 1));
+
+  /* 内容卡：比面板实一点，保证长文读得清，但仍弱于旧版 55% */
+  --card-fill: rgba(255, 255, 255, calc(0.28 * var(--gt-fill-k, 1)));
+  --card-fill-strong: rgba(255, 255, 255, calc(0.4 * var(--gt-fill-k, 1)));
+  --card-hi: rgba(255, 255, 255, calc(0.62 * var(--gt-glare-k, 1)));
+  --card-shadow: rgba(24, 38, 74, 0.26);
+  --card-radius: calc(18px * var(--gt-radius-k, 1));
+  --card-radius-sm: calc(14px * var(--gt-radius-k, 1));
+  --code-fill: rgba(255, 255, 255, calc(0.58 * var(--gt-fill-k, 1)));
+}/* ---- 4.2 新材质变量（深色）---- */html[data-dsh-glass] body[data-ds-dark-theme]{
+  --panel-fill: rgba(14, 20, 34, calc(0.34 * var(--gt-fill-k, 1)));
+  --panel-fill-strong: rgba(18, 26, 44, calc(0.46 * var(--gt-fill-k, 1)));
+  --panel-hi: rgba(255, 255, 255, calc(0.14 * var(--gt-glare-k, 1)));
+  --panel-shadow: rgba(0, 0, 0, 0.55);
+
+  --card-fill: rgba(20, 28, 46, calc(0.42 * var(--gt-fill-k, 1)));
+  --card-fill-strong: rgba(26, 36, 58, calc(0.54 * var(--gt-fill-k, 1)));
+  --card-hi: rgba(255, 255, 255, calc(0.16 * var(--gt-glare-k, 1)));
+  --card-shadow: rgba(0, 0, 0, 0.50);
+  --code-fill: rgba(10, 16, 30, calc(0.62 * var(--gt-fill-k, 1)));
+}/* ---- 4.3 背板：独立固定装饰层 + body 彻底透明 ----
+   不能再依赖 body 背景：
+     ① 宿主会把白色写进 body 的 background-color（bootThemeStyle）；
+     ② 切皮肤时皮肤中心还会往 body 内联写背景，必须 !important 才能夺回；
+     ③ 部分布局下 body 背景不铺满画布，肉眼看到的是 #root 下方的白。
+   改为：body 透明，由客户端注入一个 position:fixed 的装饰层
+   #dsh-glass-theme-backdrop 来画渐变 —— 这和皮肤中心
+   contributes.backgroundMedia 的机制一致，且不依赖任何宿主状态。 */html[data-dsh-glass] body{
+  background-color: transparent !important;
+  background-image: none !important;
+}html[data-dsh-glass] body[data-ds-dark-theme]{
+  background-color: transparent !important;
+  background-image: none !important;
+}/* 背板装饰层（由 src/client.body.js 注入，见 ensureBackdrop） */html[data-dsh-glass] #dsh-glass-theme-backdrop{
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #e7edf8;
+  background-image: var(--gt-bg-light);
+  background-repeat: no-repeat;
+  background-size: cover;
+}html[data-dsh-glass] body[data-ds-dark-theme] #dsh-glass-theme-backdrop{
+  background-color: #0a1120;
+  background-image: var(--gt-bg-dark);
+}/* ---- 4.4 外框：让出四周 8px 边距，栏间 8px 缝 ----
+   padding-top 额外吃掉 Windows 的 32px 标题条；非 Windows 上
+   --dsh-windows-titlebar-height 未定义，回退 0 即普通 8px 边距。 *//* 注意：不能裸写 [class*="_frame"] —— 宿主的图片附件框也叫 n-Yh7q_frame，
+   会被这里的标题条 padding 顶出一条空白（桌面上 --dsh-windows-titlebar-height
+   是 32px，正好在图片上方空一大块）。用 :has 把它限定在“含三栏的那个布局外框”。 */html[data-dsh-glass] [class*="_frame"]:has([class*="sidebarCol"], [class*="centerCol"]){
+  padding: calc(var(--dsh-windows-titlebar-height, 0px) + 8px) 8px 8px !important;
+  column-gap: 8px !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}/* 标题条原来那条实底色带会横贯整个窗口，改成透明，壁纸才连得起来 */html[data-dsh-glass] [class*="_frame"]:has([class*="sidebarCol"], [class*="centerCol"])::before{
+  background: transparent !important;
+}/* ---- 4.5 左 / 中 / 右三栏：统一成同一张玻璃卡 ----
+   三栏的圆角、填充、高光、投影完全一致，只是宽度不同。
+   刻意不写 backdrop-filter：壁纸本身已经模糊过一遍，再加一层既看不出
+   差别，又会让面板成为 fixed 后代的包含块（收起按钮掉进侧栏的老问题）。 */html[data-dsh-glass] [class*="sidebarCol"],
+html[data-dsh-glass] [class*="centerCol"]{
+  border: 0 !important;
+  border-radius: var(--panel-radius) !important;
+  background-color: var(--panel-fill) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--panel-hi) 0%,
+    rgba(255, 255, 255, 0) 44%
+  ) !important;
+  background-clip: padding-box !important;
+  box-shadow:
+    inset 0 1px 0 var(--panel-hi),
+    0 14px 34px -24px var(--panel-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}/* 右详情列：宿主给它 overflow:visible（要露出拖拽句柄和浮层），
+   所以不能裁子元素，只让背景自己跟着圆角走（background-clip）。 */html[data-dsh-glass] [data-rightbar-col],
+html[data-dsh-glass] [class*="rightbarCol"]{
+  border: 0 !important;
+  border-radius: var(--panel-radius) !important;
+  background-color: var(--panel-fill) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--panel-hi) 0%,
+    rgba(255, 255, 255, 0) 44%
+  ) !important;
+  background-clip: padding-box !important;
+  box-shadow:
+    inset 0 1px 0 var(--panel-hi),
+    0 14px 34px -24px var(--panel-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}/* 右栏内层详情面板自带一层底色，会把卡片叠白；让直接子层透出即可 */html[data-dsh-glass] [data-rightbar-col] > *{
+  background-color: transparent !important;
+}/* ---- 4.6 内容卡：淡填充 + 顶部高光，去掉边框与重投影 ---- *//* 用户气泡：圆角 16、无描边 */html[data-dsh-glass] .LOmM4q_userStack > *,
+html[data-dsh-glass] [class*="userStack"] > *{
+  border: 0 !important;
+  border-radius: 16px !important;
+  background-color: var(--card-fill) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--card-hi) 0%,
+    rgba(255, 255, 255, 0) 42%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 var(--card-hi),
+    0 6px 18px -14px var(--card-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}/* 助手正文：圆角 18、无描边 */html[data-dsh-glass] .xMeOpW_root{
+  padding: 14px 18px;
+  margin: 8px 0;
+  border: 0 !important;
+  border-radius: var(--card-radius) !important;
+  background-color: var(--card-fill) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--card-hi) 0%,
+    rgba(255, 255, 255, 0) 38%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 var(--card-hi),
+    0 8px 20px -18px var(--card-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}/* 工具卡 / 思考行 / 文件卡 / 变更块 */html[data-dsh-glass] .cr4P6W_card,
+html[data-dsh-glass] .ZG377q_card,
+html[data-dsh-glass] .VJlF5q_row,
+html[data-dsh-glass] .BE0jCW_body,
+html[data-dsh-glass] .hSzSIW_body,
+html[data-dsh-glass] .EqXNNG_body,
+html[data-dsh-glass] .iFrn8G_body,
+html[data-dsh-glass] .LOmM4q_fileCard{
+  border: 0 !important;
+  border-radius: var(--card-radius-sm) !important;
+  background-color: var(--card-fill) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--card-hi) 0%,
+    rgba(255, 255, 255, 0) 40%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 var(--card-hi),
+    0 6px 16px -14px var(--card-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}/* 代码块：比正文卡实一档，代码对比度优先于通透感 */html[data-dsh-glass] .md-code-block{
+  border: 0 !important;
+  border-radius: var(--card-radius-sm) !important;
+  background-color: var(--code-fill) !important;
+  box-shadow:
+    inset 0 1px 0 var(--card-hi),
+    0 6px 16px -14px var(--card-shadow) !important;
+  overflow: hidden;
+}/* 流式输出的行继续保持透明，避免逐字重绘时闪 */html[data-dsh-glass] .V4vHZW_running .xMeOpW_root{
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}/* ---- 4.7 底部输入面板：同一套玻璃，磨砂挂 ::before ----
+   卡片本体不设 backdrop-filter，原因同前；模糊交给 z-index:-1 的伪元素，
+   / 命令菜单这类浮层因此不会被 backdrop root 抽干。 */html[data-dsh-glass] [data-dsh-surface="composer"],
+html[data-dsh-glass] [data-slot="conversation.composer"]{
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}html[data-dsh-glass] [data-composer-card],
+html[data-dsh-glass] [data-slot="conversation.composer"]:not(:has([data-composer-card])){
+  border: 0 !important;
+  border-radius: 20px !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}html[data-dsh-glass] [data-composer-card]::before,
+html[data-dsh-glass] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::before{
+  background-color: var(--panel-fill-strong);
+  background-image: linear-gradient(
+    180deg,
+    var(--panel-hi) 0%,
+    rgba(255, 255, 255, 0) 42%
+  );
+  backdrop-filter: blur(calc(var(--gt-blur) * 0.7500)) saturate(160%);
+  -webkit-backdrop-filter: blur(calc(var(--gt-blur) * 0.7500)) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--panel-hi),
+    0 10px 26px -20px var(--panel-shadow);
+}/* 旧版那圈镜面收边与参考图不符（参考图只有顶部高光），去掉 */html[data-dsh-glass] [data-composer-card]::after,
+html[data-dsh-glass] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::after{
+  display: none !important;
+}/* ---- 4.8 无障碍降级：宁可少一点玻璃感，也不让字压花纹 ---- */@media (prefers-contrast: more){html[data-dsh-glass]{
+    --panel-fill: rgba(255, 255, 255, 0.88);
+    --panel-fill-strong: rgba(255, 255, 255, 0.94);
+    --card-fill: rgba(255, 255, 255, 0.90);
+    --card-fill-strong: rgba(255, 255, 255, 0.95);
+    --code-fill: rgba(255, 255, 255, 0.96);
+  }
+html[data-dsh-glass] body{
+    --panel-fill: rgba(255, 255, 255, 0.88);
+    --panel-fill-strong: rgba(255, 255, 255, 0.94);
+    --card-fill: rgba(255, 255, 255, 0.90);
+    --card-fill-strong: rgba(255, 255, 255, 0.95);
+    --code-fill: rgba(255, 255, 255, 0.96);
+  }html[data-dsh-glass] body[data-ds-dark-theme]{
+    --panel-fill: rgba(10, 15, 28, 0.92);
+    --panel-fill-strong: rgba(14, 20, 34, 0.96);
+    --card-fill: rgba(14, 20, 34, 0.94);
+    --card-fill-strong: rgba(18, 26, 44, 0.96);
+    --code-fill: rgba(6, 10, 20, 0.96);
+  }
+}/* ---- 4.9 微调（v1.2.0）：让壁纸再透一点，去掉会话头的独立色带 ---- */html[data-dsh-glass]{
+  --panel-fill: rgba(255, 255, 255, calc(0.15 * var(--gt-fill-k, 1)));
+  --card-fill: rgba(255, 255, 255, calc(0.24 * var(--gt-fill-k, 1)));
+}
+html[data-dsh-glass] body{
+  --panel-fill: rgba(255, 255, 255, calc(0.15 * var(--gt-fill-k, 1)));
+  --card-fill: rgba(255, 255, 255, calc(0.24 * var(--gt-fill-k, 1)));
+}html[data-dsh-glass] body[data-ds-dark-theme]{
+  --panel-fill: rgba(14, 20, 34, calc(0.3 * var(--gt-fill-k, 1)));
+  --card-fill: rgba(20, 28, 46, calc(0.38 * var(--gt-fill-k, 1)));
+}/* 会话头不再是一条独立玻璃带：它属于中间那张卡片，只留一条细分隔线 */html[data-dsh-glass] [data-dsh-surface="session-header"],
+html[data-dsh-glass] [data-slot="conversation.session.header"]{
+  background-color: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.10) !important;
+}html[data-dsh-glass] body[data-ds-dark-theme] [data-dsh-surface="session-header"],
+html[data-dsh-glass] body[data-ds-dark-theme] [data-slot="conversation.session.header"]{
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08) !important;
+}/* 输入区外的"接缝渐变"在卡片布局里会变成一圈雾，去掉 */html[data-dsh-glass] [class*="composerSeat"]{
+  background: transparent !important;
+  background-image: none !important;
+}/* 底部输入面板：顶部高光再亮一档，让它读起来是玻璃而不是灰块 */html[data-dsh-glass] [data-composer-card]::before,
+html[data-dsh-glass] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::before{
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 10px 26px -20px var(--panel-shadow);
+}html[data-dsh-glass] body[data-ds-dark-theme] [data-composer-card]::before,
+html[data-dsh-glass] body[data-ds-dark-theme] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::before{
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 10px 26px -20px var(--panel-shadow);
+}/* ---- 4.10 底部状态行：不要白底截断整窗 ---- */html[data-dsh-glass] [class*="_bottomRow"]{
+  background: transparent !important;
+  background-image: none !important;
+  border-top: 0 !important;
+}/* =============================================================
+ * 4.11 底部工作台面板（dsh-better-sidebar 的文件 / 变更 / 任务抽屉）
+ * 钩子：[data-dsh-bottom-panel]，容器绝对定位在中栏底部、z-index 40。
+ * 原样式 background: var(--dsw-alias-bg-layer-1) + border-top，这里换成
+ * 与三栏卡片同一套玻璃：半透明填充 + backdrop 模糊 + 顶部 1px 高光，
+ * 只圆上角（下沿贴窗口底）。
+ * ============================================================= */html[data-dsh-glass] [data-dsh-bottom-panel]{
+  background: rgba(255, 255, 255, 0.60) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.10) 46%,
+    rgba(255, 255, 255, 0.02) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(calc(var(--gt-blur) * 1.1667)) saturate(175%);
+  backdrop-filter: blur(calc(var(--gt-blur) * 1.1667)) saturate(175%);
+  border-top: 1px solid rgba(255, 255, 255, 0.92) !important;
+  border-radius: 18px 18px 0 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 -20px 44px -32px rgba(15, 23, 42, 0.45);
+}html[data-dsh-glass] body[data-ds-dark-theme] [data-dsh-bottom-panel]{
+  background: rgba(15, 21, 36, 0.66) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(255, 255, 255, 0.04) 46%,
+    rgba(255, 255, 255, 0.01) 100%
+  ) !important;
+  border-top-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 -20px 44px -30px rgba(0, 0, 0, 0.6);
+}/* 标签栏：透明，只留底部一条发丝线 */html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_tabBar"],
+html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_tabList"],
+html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_tabBarPlus"],
+html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_tabBarRightActions"]{
+  background: transparent !important;
+}html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_tabBar"]{
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+}html[data-dsh-glass] body[data-ds-dark-theme] [data-dsh-bottom-panel] [class*="_tabBar"]{
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}/* 选中的标签:半透明胶囊 */html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_tabActive"]{
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(15, 23, 42, 0.06);
+}html[data-dsh-glass] body[data-ds-dark-theme] [data-dsh-bottom-panel] [class*="_tabActive"]{
+  background: rgba(255, 255, 255, 0.12) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}/* 内容面板透明，让底部玻璃透出来 */html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_pane"],
+html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_panelBody"],
+html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_split"]{
+  background: transparent !important;
+}/* 工作台里的空状态卡片也换成玻璃小卡 */html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_paneCard"]{
+  background: rgba(255, 255, 255, 0.46) !important;
+  border-color: rgba(255, 255, 255, 0.7) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 6px 18px -14px rgba(15, 23, 42, 0.5);
+}html[data-dsh-glass] body[data-ds-dark-theme] [data-dsh-bottom-panel] [class*="_paneCard"]{
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}/* 顶部 8px 拖拽热区在原样式里是透明的，这里不动，只把激活态调淡 */html[data-dsh-glass] [data-dsh-bottom-panel] [class*="_bottomResizeActive"]{
+  background: rgba(122, 162, 255, 0.35) !important;
+}/* --------------------------------------------------------------------------
+   4.12 设置对话框 / 账号菜单 / 弹出层材质
+   宿主把「菜单底」「模态遮罩」「设置卡」都做成了主题变量，
+   覆盖变量即可让这些浮层跟整页同一套玻璃，不必追哈希类名。
+   -------------------------------------------------------------------------- */html[data-dsh-glass] body{
+  /* 弹层材质：默认是 #fcfdfeb3 + blur(40px)，改成更淡更亮的玻璃 */
+  --dsw-menu-surface-fill: rgba(255, 255, 255, 0.38);
+  --dsw-menu-backdrop-filter: blur(calc(var(--gt-blur) * 1.2500)) saturate(185%);
+  --dsw-elevation-stroke-color: rgba(255, 255, 255, 0.72);
+  --dsw-elevation-prominent:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 24px 56px -24px rgba(15, 23, 42, 0.34),
+    0 4px 14px -8px rgba(15, 23, 42, 0.16);
+  /* 模态遮罩：浅色下别压成黑幕，改成冷调薄雾 + 轻模糊 */
+  --dsw-alias-bg-mask-1: rgba(20, 30, 55, 0.24);
+  --dsw-mask-blur: blur(calc(var(--gt-blur) * 0.3333)) saturate(120%);
+  /* 设置页里的白底卡片 */
+  --dsw-alias-settings-card-fill: rgba(255, 255, 255, 0.46);
+  --dsw-alias-settings-card-stroke: rgba(255, 255, 255, 0.72);
+  /* 插件侧菜单变量（早先设成了近实心，这里与主题材质对齐） */
+  --dsw-specific-menu: rgba(255, 255, 255, 0.38);
+  --dsw-specific-selector: rgba(255, 255, 255, 0.62);
+}html[data-dsh-glass] body[data-ds-dark-theme]{
+  --dsw-menu-surface-fill: rgba(17, 24, 39, 0.46);
+  --dsw-menu-backdrop-filter: blur(calc(var(--gt-blur) * 1.2500)) saturate(170%);
+  --dsw-elevation-stroke-color: rgba(255, 255, 255, 0.10);
+  --dsw-elevation-prominent:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 24px 56px -24px rgba(0, 0, 0, 0.58),
+    0 4px 14px -8px rgba(0, 0, 0, 0.36);
+  --dsw-alias-bg-mask-1: rgba(2, 6, 16, 0.52);
+  --dsw-alias-settings-card-fill: rgba(255, 255, 255, 0.06);
+  --dsw-alias-settings-card-stroke: rgba(255, 255, 255, 0.10);
+  --dsw-specific-menu: rgba(17, 24, 39, 0.46);
+  --dsw-specific-selector: rgba(20, 28, 45, 0.72);
+}/* 设置对话框：宿主 .panel 用 --dsw-alias-bg-layer-2 铺成实心板，这里显式压成玻璃。
+   [data-shortcut-modal="settings"] 是宿主给的稳定钩子，不随类名哈希变化。 */html[data-dsh-glass] [data-shortcut-modal="settings"]{
+  background-color: rgba(255, 255, 255, 0.58) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.30) 0%,
+    rgba(255, 255, 255, 0.06) 48%,
+    transparent 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(calc(var(--gt-blur) * 1.4167)) saturate(180%);
+  backdrop-filter: blur(calc(var(--gt-blur) * 1.4167)) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 40px 92px -42px rgba(15, 23, 42, 0.46) !important;
+}html[data-dsh-glass] body[data-ds-dark-theme] [data-shortcut-modal="settings"]{
+  background-color: rgba(15, 21, 36, 0.66) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(255, 255, 255, 0.02) 48%,
+    transparent 100%
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 40px 92px -42px rgba(0, 0, 0, 0.62) !important;
+}/* 设置页左侧导航：导航项换成磨砂胶囊，hover 才显形 */html[data-dsh-glass] [data-shortcut-modal="settings"] [class*="_navCell"]{
+  border-radius: 10px;
+}html[data-dsh-glass] [data-shortcut-modal="settings"] [class*="_navCell"]:hover{
+  background: rgba(255, 255, 255, 0.34);
+}html[data-dsh-glass] body[data-ds-dark-theme] [data-shortcut-modal="settings"] [class*="_navCell"]:hover{
+  background: rgba(255, 255, 255, 0.06);
+}/* 弹层材质（菜单/选择器）：外层只给投影，材质层自己画玻璃面 + 内高光。
+   注意：不要给 [data-menu-material] 写 border-radius: inherit —— 它本身就是
+   宿主 ._surface_1w4el_1 圆角层，inherit 会从 portal 容器继承 0 把圆角抹平。 */html[data-dsh-glass] [data-menu-material]{
+  box-shadow:
+    0 24px 56px -24px rgba(15, 23, 42, 0.34),
+    0 4px 14px -6px rgba(15, 23, 42, 0.14);
+}html[data-dsh-glass] [data-menu-material] > [aria-hidden]{
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.26) !important;
+  backdrop-filter: blur(calc(var(--gt-blur) * 1.4167)) saturate(190%);
+  -webkit-backdrop-filter: blur(calc(var(--gt-blur) * 1.4167)) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.30);
+}html[data-dsh-glass] body[data-ds-dark-theme] [data-menu-material]{
+  box-shadow:
+    0 24px 56px -24px rgba(0, 0, 0, 0.55),
+    0 4px 14px -6px rgba(0, 0, 0, 0.35);
+}html[data-dsh-glass] body[data-ds-dark-theme] [data-menu-material] > [aria-hidden]{
+  background: rgba(16, 22, 36, 0.38) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}/* ============================================================
+   4.15 悬停文件预览（HoverCard variant="preview"）
+   -----------------------------------------------------------------
+   宿主结构：._card_l6gf9_9._preview_l6gf9_51（position:fixed; z-index:100）
+   背景走 var(--dsw-alias-bg-layer-1)，而本皮肤把 layer-1 压到了 0.6 左右，
+   于是预览卡一悬停就把背后的正文透出来，代码看不清。
+   这里只给"preview 变体"一个更高不透明度的玻璃底，不动 compact 便签。
+   ============================================================ */html[data-dsh-glass] [class*="_preview_l6gf9_"]{
+  background-color: rgba(252, 253, 255, 0.90) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow:
+    0 24px 56px -28px rgba(15, 23, 42, 0.34),
+    0 4px 14px -6px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+  -webkit-backdrop-filter: blur(calc(var(--gt-blur) * 0.8333)) saturate(150%);
+  backdrop-filter: blur(calc(var(--gt-blur) * 0.8333)) saturate(150%);
+}html[data-dsh-glass] body[data-ds-dark-theme] [class*="_preview_l6gf9_"]{
+  background-color: rgba(18, 24, 38, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  box-shadow:
+    0 28px 60px -28px rgba(0, 0, 0, 0.70),
+    0 6px 18px -8px rgba(0, 0, 0, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}/* ---- 4.16 宽表收回到卡片里：不许横向滑出圆角边框 ----
+   宿主 .md-table-wide 的设计是向两侧"出血"（--dsh-table-lead/spare 用 100cqw 算），
+   在原生无卡片背景时看不出来；但本皮肤给消息加了大圆角半透明底，
+   出血会直接画到圆角外面，横向滚动时整块内容滑出卡片边框。
+   这里把出血归零 + 自身横向滚动，滚动条与内容都留在卡片内。 */html[data-dsh-glass] .xMeOpW_body .md-table-wide,
+html[data-dsh-glass] .xMeOpW_body .md-table{
+  --dsh-table-spare: 0px !important;
+  --dsh-table-lead: 0px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  overflow-x: scroll !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain;
+  border-radius: 0 !important;
+  /* 悬停时条上下轻跳 1–2px：150% 缩放下滚动条跟着"小数 Y"取整，
+     宿主自己的 hover 重绘路径换了一次取整方向。把滚动容器提升成独立合成层，
+     条交给合成器按整像素绘制，重绘不再受父级布局小数的取整漂移影响。 */
+  transform: translateZ(0);
+  contain: paint;
+}/* ---- 4.17 横向滚动条去抖 ----
+   4.16 把横向滚动挪进了卡片内的滚动容器，条因此变成"在流内的经典滚动条"。
+   4.17 先把条高度钉成 8px、hover 外观与静止态拉齐，解决了"上下晃"；
+   但用户仍反馈"还会闪"，看图算一下：条几乎占满整条轨道（thumb 1281/1281 物理像素），
+   说明表格只是**擦边溢出**——内容比容器宽几个像素。这种临界状态 + 150% 缩放下，
+   `overflow-x: auto` 会在"要条/不要条"之间反复判定：条出现占掉 8px → 表格重新换行
+   → 高度变一点 → 再判定一次，于是条一闪一闪，整块内容也跟着抖。
+   4.18 的解法是把临界状态直接消灭： */html[data-dsh-glass] .xMeOpW_body .md-table-wide::-webkit-scrollbar,
+html[data-dsh-glass] .xMeOpW_body .md-table::-webkit-scrollbar{
+  height: 8px;
+}/* ---- 4.18 横向滚动条钉成常驻 ----
+   `overflow-x: scroll`（而不是 auto）：条永远在，位置和占位都不再随内容宽度变化，
+   临界溢出时也不会出现"条出现→表格重排→条消失"的循环。
+   同时去掉滚动容器的 border-radius：圆角会把细条两端裁掉，150% 下重绘时
+   裁切边重新抗锯齿，是第二处可疑的"闪烁源"；表格本身的圆角由卡片负责。 */html[data-dsh-glass] .xMeOpW_body .md-table-wide::-webkit-scrollbar-thumb,
+html[data-dsh-glass] .xMeOpW_body .md-table::-webkit-scrollbar-thumb,
+html[data-dsh-glass] .xMeOpW_body .md-table-wide::-webkit-scrollbar-thumb:hover,
+html[data-dsh-glass] .xMeOpW_body .md-table::-webkit-scrollbar-thumb:hover{
+  background-color: var(--dsw-alias-scrollbar-bg-l1) !important;
+  background-clip: padding-box;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  /* 把 hover 可能带来的任何额外绘制差异（描边/阴影/轮廓）也压掉，
+     只允许"和静止态一模一样"的画面出现。 */
+  box-shadow: none !important;
+  outline: 0 !important;
+}html[data-dsh-glass] .xMeOpW_body .md-table-wide::-webkit-scrollbar-track,
+html[data-dsh-glass] .xMeOpW_body .md-table::-webkit-scrollbar-track{
+  background: transparent;
+  border: 0;
+}/* ===================================================================
+   v5 · 参数化收尾（描边亮度 / 侧栏与对话区磨砂 / 回复内容独立参数）
+   -------------------------------------------------------------------
+   追加在原有规则之后，用同等或更高优先级覆盖；删掉本段即回到 v4 行为。
+   =================================================================== *//* ---- v5.1 描边亮度 ------------------------------------------------
+   原来 --gt-rim-k 只被输入框的一条高光线使用（--glass-composer-rim），
+   而 v4 把面板/内容卡的描边整体删掉了，所以滑块 0→220 在其它位置没有
+   可观察的量。这里把「描边亮度」定义成一圈 1px 内亮边 + 一圈 1px 外发
+   丝线，两者都乘以 rim-k：0 时完全消失，越大越亮。 */html[data-dsh-glass]{
+  --v5-rim-k: var(--gt-rim-k, 1);
+  --v5-rim-in: rgba(255, 255, 255, calc(0.18 * var(--v5-rim-k)));
+  --v5-rim-out: rgba(24, 38, 74, calc(0.05 * var(--v5-rim-k)));
+}
+html[data-dsh-glass] body{
+  --v5-rim-k: var(--gt-rim-k, 1);
+  --v5-rim-in: rgba(255, 255, 255, calc(0.18 * var(--v5-rim-k)));
+  --v5-rim-out: rgba(24, 38, 74, calc(0.05 * var(--v5-rim-k)));
+}/* 三栏面板：内亮边 + 外发丝线 */html[data-dsh-glass] [class*="sidebarCol"],
+html[data-dsh-glass] [class*="centerCol"],
+html[data-dsh-glass] [class*="rightbarCol"],
+html[data-dsh-glass] [data-rightbar-col]{
+  position: relative !important;
+  isolation: isolate !important;
+  box-shadow:
+    inset 0 1px 0 var(--panel-hi),
+    inset 0 0 0 1px var(--v5-rim-in),
+    0 0 0 1px var(--v5-rim-out),
+    0 14px 34px -24px var(--panel-shadow) !important;
+}/* 内容卡：同一套描边语言 */html[data-dsh-glass] .LOmM4q_userStack > *,
+html[data-dsh-glass] [class*="userStack"] > *,
+html[data-dsh-glass] .cr4P6W_card,
+html[data-dsh-glass] .ZG377q_card,
+html[data-dsh-glass] .VJlF5q_row,
+html[data-dsh-glass] .BE0jCW_body,
+html[data-dsh-glass] .hSzSIW_body,
+html[data-dsh-glass] .EqXNNG_body,
+html[data-dsh-glass] .iFrn8G_body,
+html[data-dsh-glass] .LOmM4q_fileCard,
+html[data-dsh-glass] .md-code-block{
+  box-shadow:
+    inset 0 1px 0 var(--card-hi),
+    inset 0 0 0 1px var(--v5-rim-in),
+    0 0 0 1px var(--v5-rim-out),
+    0 6px 18px -14px var(--card-shadow) !important;
+}/* 输入面板：顶部亮边跟随描边亮度（原来是写死的 0.78 / 0.24） */html[data-dsh-glass] [data-composer-card]::before,
+html[data-dsh-glass] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::before{
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.30 * var(--v5-rim-k))),
+    inset 0 0 0 1px var(--v5-rim-in),
+    0 0 0 1px var(--v5-rim-out),
+    0 10px 26px -20px var(--panel-shadow) !important;
+}/* ---- v5.2 侧栏 / 对话区的磨砂 --------------------------------------
+   这两块的面板本体原来显式写了 backdrop-filter: none，因为面板一旦带
+   filter 就会成为 fixed 后代的包含块（侧栏那颗 fixed 的收起按钮会掉进
+   侧栏）。这里改用 ::before 承载模糊：伪元素不是元素的祖先，不改变
+   fixed 子元素的包含块，照样能把背后的壁纸糊掉。 */html[data-dsh-glass] [class*="sidebarCol"]::before,
+html[data-dsh-glass] [class*="centerCol"]::before,
+html[data-dsh-glass] [class*="rightbarCol"]::before{
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}/* ---- v5.3 回复内容独立参数 ------------------------------------------
+   助手正文卡原来是 --card-fill × 全局 fill-k、磨砂跟全局 blur 走。
+   现在拆成自己的两条：--gt-msg-fill-k / --gt-msg-blur。 */html[data-dsh-glass]{
+  --msg-fill: rgba(255, 255, 255, calc(0.26 * var(--gt-msg-fill-k, 1)));
+}
+html[data-dsh-glass] body{
+  --msg-fill: rgba(255, 255, 255, calc(0.26 * var(--gt-msg-fill-k, 1)));
+}html[data-dsh-glass] body[data-ds-dark-theme]{
+  --msg-fill: rgba(20, 28, 46, calc(0.58 * var(--gt-msg-fill-k, 1)));
+}html[data-dsh-glass] .xMeOpW_root{
+  background-color: var(--msg-fill) !important;
+  backdrop-filter: blur(var(--gt-msg-blur, 0px)) saturate(var(--glass-saturate)) !important;
+  -webkit-backdrop-filter: blur(var(--gt-msg-blur, 0px)) saturate(var(--glass-saturate)) !important;
+}html[data-dsh-glass] .V4vHZW_running .xMeOpW_root{
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}/* ===================================================================
+   v6.0 · 回复卡：真实玻璃的对角明暗 + 两点定光
+   -------------------------------------------------------------------
+   v5.6 的"两颗径向光 + 暗角"仍偏平：整张卡亮度接近，看不出玻璃的曲面。
+   v6 换成真实玻璃的四个特征：
+     ① 对角明暗：135° 从左上(白 .12) 渐变到右下(暗 .13)，整块面有朝向；
+     ② 一点定光：左上 13%×7.5% 的小亮核（.95），旁边一层 40%×28% 的柔光(.50)；
+     ③ 一道斜反光：115° 窄带（14%→20%→26%），像玻璃棱面反射的窗边；
+     ④ 右下暗部：55%×45% 的暗角 .10，再加 1px 暗棱；
+     ⑤ 棱边：左上 1px 亮线 .62、右下 1px 暗线 .10。
+   所有白色层乘 --gt-glare-k（高光滑杆），白色底也从 .16 降到 .08 让背景透出来。
+   =================================================================== */html[data-dsh-glass] .xMeOpW_root{
+  background-image:
+    radial-gradient(13% 7.5% at 6% 1%,
+      rgba(255, 255, 255, calc(0.95 * var(--gt-glare-k, 1))) 0%,
+      rgba(255, 255, 255, 0) 62%),
+    radial-gradient(40% 28% at 10% -2%,
+      rgba(255, 255, 255, calc(0.50 * var(--gt-glare-k, 1))) 0%,
+      rgba(255, 255, 255, 0) 90%),
+    linear-gradient(115deg,
+      rgba(255, 255, 255, 0) 14%,
+      rgba(255, 255, 255, calc(0.35 * var(--gt-glare-k, 1))) 20%,
+      rgba(255, 255, 255, 0) 26%),
+    radial-gradient(55% 45% at 100% 100%,
+      rgba(15, 23, 42, 0.10) 0%,
+      rgba(15, 23, 42, 0) 70%),
+    linear-gradient(135deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0) 42%,
+      rgba(15, 23, 42, 0.13) 100%) !important;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.62),
+    inset -1px -1px 0 rgba(15, 23, 42, 0.10) !important;
+}html[data-dsh-glass] body[data-ds-dark-theme] .xMeOpW_root{
+  background-image:
+    radial-gradient(13% 7.5% at 6% 1%,
+      rgba(255, 255, 255, calc(0.34 * var(--gt-glare-k, 1))) 0%,
+      rgba(255, 255, 255, 0) 62%),
+    radial-gradient(40% 28% at 10% -2%,
+      rgba(255, 255, 255, calc(0.18 * var(--gt-glare-k, 1))) 0%,
+      rgba(255, 255, 255, 0) 90%),
+    linear-gradient(115deg,
+      rgba(255, 255, 255, 0) 14%,
+      rgba(255, 255, 255, calc(0.12 * var(--gt-glare-k, 1))) 20%,
+      rgba(255, 255, 255, 0) 26%),
+    radial-gradient(55% 45% at 100% 100%,
+      rgba(0, 0, 0, 0.28) 0%,
+      rgba(0, 0, 0, 0) 70%),
+    linear-gradient(135deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0) 42%,
+      rgba(0, 0, 0, 0.18) 100%) !important;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.22),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.22) !important;
+}/* 流式输出的行保持干净，避免逐字重绘时高光闪 */html[data-dsh-glass] .V4vHZW_running .xMeOpW_root{
+  background-image: none !important;
+}/* ===================================================================
+   v6.1 · 高光方案 01–03（可切换的玻璃合成方式）
+   -------------------------------------------------------------------
+   data-gt-mode=a  01 分层背滤 · CSS
+   data-gt-mode=b  02 边缘折射 · SVG 背滤
+   data-gt-mode=c  03 菲涅尔着色器 · WebGL（失败时自动留在默认外观）
+   =================================================================== *//* ---- 01 分层背滤 · CSS ------------------------------------------------
+   把一张“磨砂面”拆成三层：透射（背滤）、边（顶部亮线和发丝描边）、
+   光（窄的左上高光 + 右下冷反弹）。不伪造边缘位移，靠明暗层级让面立起来。 */html[data-dsh-glass][data-gt-mode="a"]{
+  --glass-saturate: var(--gt-sat, 165%);
+}html[data-dsh-glass][data-gt-mode="a"] [class*="sidebarCol"],
+html[data-dsh-glass][data-gt-mode="a"] [class*="centerCol"],
+html[data-dsh-glass][data-gt-mode="a"] [class*="rightbarCol"],
+html[data-dsh-glass][data-gt-mode="a"] [data-rightbar-col]{
+  background-image:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, calc(0.22 * var(--gt-glare-k, 1))) 0%,
+      rgba(255, 255, 255, 0) 16%),
+    linear-gradient(130deg,
+      rgba(255, 255, 255, calc(0.10 * var(--gt-glare-k, 1))) 0%,
+      rgba(255, 255, 255, 0) 36%,
+      rgba(96, 210, 255, calc(0.05 * var(--gt-glare-k, 1))) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.80 * var(--gt-rim-k, 1))),
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.22 * var(--gt-rim-k, 1))),
+    inset 0 -32px 40px -38px rgba(20, 120, 155, calc(0.22 * var(--gt-glare-k, 1))),
+    0 0 0 1px var(--v5-rim-out),
+    0 14px 34px -24px var(--panel-shadow) !important;
+}html[data-dsh-glass][data-gt-mode="a"] [data-composer-card]::before,
+html[data-dsh-glass][data-gt-mode="a"] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::before{
+  background-color: rgba(255, 255, 255, calc(0.22 * var(--gt-input-fill-k, 1))) !important;
+  background-image:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, calc(0.30 * var(--gt-glare-k, 1))) 0%,
+      rgba(255, 255, 255, calc(0.05 * var(--gt-glare-k, 1))) 38%,
+      rgba(255, 255, 255, 0) 64%),
+    linear-gradient(135deg,
+      rgba(255, 255, 255, calc(0.12 * var(--gt-glare-k, 1))) 0%,
+      rgba(255, 255, 255, 0) 40%,
+      rgba(100, 222, 255, calc(0.06 * var(--gt-glare-k, 1))) 100%) !important;
+  backdrop-filter: blur(var(--gt-input-blur, 18px)) saturate(var(--glass-saturate, 165%)) !important;
+  -webkit-backdrop-filter: blur(var(--gt-input-blur, 18px)) saturate(var(--glass-saturate, 165%)) !important;
+  box-shadow:
+    inset 0 1.2px 0 rgba(255, 255, 255, calc(0.90 * var(--gt-rim-k, 1))),
+    inset 0 -1px 0 rgba(255, 255, 255, calc(0.32 * var(--gt-rim-k, 1))),
+    inset 0 18px 22px -24px rgba(255, 255, 255, calc(0.70 * var(--gt-glare-k, 1))),
+    inset 0 -22px 24px -24px rgba(30, 128, 166, calc(0.42 * var(--gt-glare-k, 1))),
+    0 16px 32px -22px rgba(32, 103, 151, 0.42),
+    0 2px 5px rgba(32, 103, 151, 0.10) !important;
+}/* ---- 02 边缘折射 · SVG 背滤 -------------------------------------------
+   JS 会把 --gt-edge-filter 写到每个面板 / 输入框上。它引用运行时生成的
+   SVG feImage（圆角盒 SDF → 边缘法线位移贴图）+ feDisplacementMap，只让
+   描边内侧的窄带发生偏移；另叠一圈冷暖色散发丝边。 */html[data-dsh-glass] [data-gt-mode="b"]{
+  --glass-saturate: var(--gt-sat, 158%);
+}html[data-dsh-glass] [data-gt-mode="b"] [class*="sidebarCol"]::before,
+html[data-dsh-glass] [data-gt-mode="b"] [class*="centerCol"]::before,
+html[data-dsh-glass] [data-gt-mode="b"] [class*="rightbarCol"]::before,
+html[data-dsh-glass] [data-gt-mode="b"] [data-rightbar-col]::before{
+  backdrop-filter: var(--gt-edge-filter, var(--glass-filter)) !important;
+  -webkit-backdrop-filter: var(--gt-edge-filter, var(--glass-filter)) !important;
+}html[data-dsh-glass] [data-gt-mode="b"] [data-composer-card]::before,
+html[data-dsh-glass] [data-gt-mode="b"] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::before{
+  background-color: rgba(255, 255, 255, calc(0.20 * var(--gt-input-fill-k, 1))) !important;
+  background-image:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, calc(0.24 * var(--gt-glare-k, 1))) 0%,
+      rgba(255, 255, 255, 0) 42%) !important;
+  backdrop-filter: var(--gt-edge-filter, blur(var(--gt-input-blur, 8px)) saturate(var(--glass-saturate, 158%))) !important;
+  -webkit-backdrop-filter: var(--gt-edge-filter, blur(var(--gt-input-blur, 8px)) saturate(var(--glass-saturate, 158%))) !important;
+}html[data-dsh-glass] [data-gt-mode="b"] [class*="sidebarCol"]::after,
+html[data-dsh-glass] [data-gt-mode="b"] [class*="centerCol"]::after,
+html[data-dsh-glass] [data-gt-mode="b"] [class*="rightbarCol"]::after,
+html[data-dsh-glass] [data-gt-mode="b"] [data-rightbar-col]::after,
+html[data-dsh-glass] [data-gt-mode="b"] [data-composer-card]::after,
+html[data-dsh-glass] [data-gt-mode="b"] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::after{
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 3 !important;
+  box-sizing: border-box !important;
+  padding: 1.7px !important;
+  border-radius: inherit !important;
+  pointer-events: none !important;
+  background: linear-gradient(117deg,
+    rgba(255, 224, 178, 0.95) 0%,
+    rgba(255, 255, 255, 0.24) 14%,
+    rgba(198, 187, 255, 0.46) 48%,
+    rgba(255, 255, 255, 0.10) 70%,
+    rgba(120, 240, 255, 0.95) 100%) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) !important;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) !important;
+  -webkit-mask-composite: xor !important;
+  mask-composite: exclude !important;
+  opacity: var(--gt-disp, 0.76) !important;
+  mix-blend-mode: screen !important;
+}/* ---- 03 菲涅尔着色器 · WebGL ------------------------------------------
+   canvas 由 JS 插到 body 最后（position:fixed / z-index:-1）；只有 WebGL
+   初始化成功才写 data-gt-webgl="on"，此时才隐藏 CSS 面板底和背板，
+   失败时保持普通主题外观，不会白屏。 */html[data-dsh-glass] #dsh-glass-theme-webgl{
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+  display: none;
+}html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] #dsh-glass-theme-webgl{
+  display: block;
+}html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] #dsh-glass-theme-backdrop{
+  display: none !important;
+}html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] body{
+  background-image: none !important;
+  background-color: #050a16 !important;
+}html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [class*="sidebarCol"],
+html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [class*="centerCol"],
+html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [class*="rightbarCol"],
+html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-rightbar-col]{
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [class*="sidebarCol"]::before,
+html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [class*="centerCol"]::before,
+html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [class*="rightbarCol"]::before,
+html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-rightbar-col]::before{
+  display: none !important;
+}html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-composer-card],
+html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-slot="conversation.composer"]:not(:has([data-composer-card])){
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-composer-card]::before,
+html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::before,
+html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-composer-card]::after,
+html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] [data-slot="conversation.composer"]:not(:has([data-composer-card]))::after{
+  display: none !important;
+}/* C 方案下深色前端的正文卡不再自己磨砂（GL 只合成大面，正文卡保持清晰可读） */html[data-dsh-glass][data-gt-mode="c"][data-gt-webgl="on"] .xMeOpW_root{
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* ===== 运行时契约（由 scripts/scope-theme-css.mjs 追加，勿手改） ===== */
+/* 宿主 #root 默认不透明；不置透明则 body 背景永远被盖住（皮肤中心靠同一条规则起效） */
+html[data-dsh-glass] [id="root"] { background: transparent !important; }
+/* 宿主把代码块底色写进 --shiki-background，跟随本主题的代码块 token */
+html[data-dsh-glass] body { --shiki-background: var(--dsw-alias-markdown-code-block); }
+/* 背景由本插件接管：!important 用于压过皮肤中心写在 body 内联 style 上的残留背景 */
+html[data-dsh-glass] body { background-image: var(--gt-bg-light) !important; background-attachment: fixed !important; }
+html[data-dsh-glass] body[data-ds-dark-theme] { background-image: var(--gt-bg-dark) !important; }

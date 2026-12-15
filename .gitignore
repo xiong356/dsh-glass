@@ -1,0 +1,5 @@
+node_modules/
+.render/
+*.tgz
+.DS_Store
+Thumbs.db

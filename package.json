@@ -1,0 +1,58 @@
+{
+  "name": "dsh-glass-theme",
+  "version": "0.5.6",
+  "description": "Glass theme for DeepSeek Harness: three highlight modes (CSS layered backdrop, SVG edge refraction, WebGL Fresnel shader), per-mode panel and input controls with defaults, true transparent-to-white opacity, three procedural backdrops and custom images.",
+  "type": "module",
+  "main": "lib/index.js",
+  "license": "MIT",
+  "author": "xiong356",
+  "homepage": "https://github.com/xiong356/dsh-glass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiong356/dsh-glass.git"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "theme",
+    "glassmorphism"
+  ],
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "assets",
+    "icon.svg",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "theme": "node scripts/scope-theme-css.mjs",
+    "theme:from-skin": "node scripts/make-theme-css.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node tests/manifest.test.mjs",
+    "pack:check": "npm pack --dry-run"
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.2-rc.2 <0.4.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    },
+    "compatibility": {
+      "dsh": ">=0.2.2-rc.2 <0.4.0-0"
+    }
+  }
+}
