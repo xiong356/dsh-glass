@@ -24,8 +24,9 @@ const BG_KEY = 'dsh-glass-theme:bg:v1'
  *  3 = 回复内容的「不透明度」改为占满 0.26/0.58 的新刻度（<3 按 0.31 折算一次）。
  *  4 = 玻璃参数拆成三组：每个高光方案各有一套（a/b/c）三维参数。
  *  5 = 不透明度 / 圆角也按三个高光方案分别保存（a/b/c 各 5 项）。
- *  6 = 恢复三种高光方案；每个方案再各加一档输入框的不透明度 / 磨砂度。 */
-const STATE_SCHEMA = 6
+ *  6 = 每个方案再各加一档输入框的不透明度 / 磨砂度。
+ *  7 = 移除 02 边缘折射；旧 mode b 回落为 01。 */
+const STATE_SCHEMA = 7
 const FAB_ID = 'dsh-glass-theme-fab'
 const FALLBACK_HOST_ID = 'dsh-glass-theme-fallback'
 const BACKDROP_ID = 'dsh-glass-theme-backdrop'
@@ -33,18 +34,13 @@ const BACKDROP_ID = 'dsh-glass-theme-backdrop'
 const DEFAULTS = {
   enabled: true,
   preset: 'aurora',
-  mode: 'a', // a=01 分层背滤（CSS） / b=02 边缘折射（SVG 背滤） / c=03 菲涅尔着色器（WebGL）
-  // 每个高光方案各自的一组参数（a/b/c 各 5 项），默认值与参考 Demo 的 METHODS 一致
+  mode: 'a', // a=01 分层背滤（CSS） / c=03 菲涅尔着色器（WebGL）
+  // 每个高光方案各自的一组参数（a/c 各 5 项），默认值与参考 Demo 的 METHODS 一致
   aBlur: 24, // 01 背景模糊（px）
   aSat: 165, // 01 背景饱和度（%）
   aHi: 78, // 01 高光 / 高光边（%）
   aOpacity: 50, // 01 面板填充 0 = 全透明，100 = 实心白
   aRadius: 18, // 01 圆角（px）
-  bRefract: 30, // 02 边缘折射位移（px）
-  bDisp: 76, // 02 色散边强度（%）
-  bBlur: 8, // 02 内部模糊（px）
-  bOpacity: 50,
-  bRadius: 18,
   cBlur: 18, // 03 毛玻璃半径（px）
   cRefract: 18, // 03 折射强度（px）
   cHi: 78, // 03 菲涅尔高光（%）
@@ -53,8 +49,6 @@ const DEFAULTS = {
   // 输入框单独一档，也按高光方案分别保存（不跟面板的不透明度 / 圆角混用）
   aInputOpacity: 50,
   aInputBlur: 18,
-  bInputOpacity: 50,
-  bInputBlur: 8,
   cInputOpacity: 50,
   cInputBlur: 13,
   // 回复内容（助手正文卡）单独一档，与面板参数互不影响
@@ -67,7 +61,6 @@ const RADIUS_BASE = 18
 const FILL_CURVE = 2.74
 const MODE_APPEARANCE = {
   a: { opacity: 'aOpacity', radius: 'aRadius', inputOpacity: 'aInputOpacity', inputBlur: 'aInputBlur' },
-  b: { opacity: 'bOpacity', radius: 'bRadius', inputOpacity: 'bInputOpacity', inputBlur: 'bInputBlur' },
   c: { opacity: 'cOpacity', radius: 'cRadius', inputOpacity: 'cInputOpacity', inputBlur: 'cInputBlur' },
 }
 
@@ -82,11 +75,6 @@ const MODE_SLIDERS = {
     { key: 'aSat', label: '背景饱和度', min: 100, max: 220, step: 1, unit: '%' },
     { key: 'aHi', label: '高光 / 高光边', min: 0, max: 100, step: 1, unit: '%' },
   ],
-  b: [
-    { key: 'bRefract', label: '边缘折射位移', min: 0, max: 48, step: 1, unit: 'px' },
-    { key: 'bDisp', label: '色散边强度', min: 0, max: 100, step: 1, unit: '%' },
-    { key: 'bBlur', label: '内部模糊', min: 0, max: 30, step: 1, unit: 'px' },
-  ],
   c: [
     { key: 'cBlur', label: '毛玻璃半径', min: 0, max: 32, step: 1, unit: 'px' },
     { key: 'cRefract', label: '折射强度', min: 0, max: 40, step: 1, unit: 'px' },
@@ -96,28 +84,13 @@ const MODE_SLIDERS = {
 
 /** 把三个方案的专属参数归一化成当前方案实际使用的数值。 */
 function modeParams(state) {
-  const mode = state.mode === 'b' || state.mode === 'c' ? state.mode : 'a'
+  const mode = state.mode === 'c' ? 'c' : 'a'
   const clamp = (value, min, max, fallback) => Math.max(min, Math.min(max, modeNumber(value, fallback)))
   const appearance = MODE_APPEARANCE[mode]
   const opacity = clamp(state[appearance.opacity], 0, 100, DEFAULTS[appearance.opacity])
   const radius = clamp(state[appearance.radius], 0, 32, DEFAULTS[appearance.radius])
   const inputOpacity = clamp(state[appearance.inputOpacity], 0, 100, DEFAULTS[appearance.inputOpacity])
   const inputBlur = clamp(state[appearance.inputBlur], 0, 32, DEFAULTS[appearance.inputBlur])
-  if (mode === 'b') {
-    return {
-      mode,
-      opacity,
-      radius,
-      inputOpacity,
-      inputBlur,
-      blur: clamp(state.bBlur, 0, 30, 8),
-      refract: clamp(state.bRefract, 0, 48, 30),
-      disp: clamp(state.bDisp, 0, 100, 76) / 100,
-      sat: 158,
-      glareK: 1,
-      rimK: 1,
-    }
-  }
   if (mode === 'c') {
     const hi = clamp(state.cHi, 0, 100, 78)
     return {
@@ -162,7 +135,7 @@ function normalizeState(parsed) {
     if (key === 'preset') {
       if (typeof value === 'string' && (value === 'custom' || PRESETS.some((p) => p.id === value))) next.preset = value
     } else if (key === 'mode') {
-      if (value === 'a' || value === 'b' || value === 'c') next.mode = value
+      if (value === 'a' || value === 'c') next.mode = value
     } else if (key === 'enabled') {
       if (typeof value === 'boolean') next.enabled = value
     } else if (typeof value === 'number' && Number.isFinite(value)) {
@@ -180,13 +153,11 @@ function withLegacyAppearance(parsed, source) {
   if (Number.isFinite(rawOpacity)) {
     const value = Math.max(0, Math.min(100, rawOpacity))
     next.aOpacity = value
-    next.bOpacity = value
     next.cOpacity = value
   }
   if (Number.isFinite(rawRadius)) {
     const value = Math.max(0, Math.min(32, rawRadius))
     next.aRadius = value
-    next.bRadius = value
     next.cRadius = value
   }
   return next
@@ -817,7 +788,6 @@ function applyVars(state, customBg) {
   root.style.setProperty('--gt-sat', `${params.sat}%`)
   root.style.setProperty('--gt-glare-k', String(params.glareK))
   root.style.setProperty('--gt-rim-k', String(params.rimK))
-  root.style.setProperty('--gt-disp', String(params.disp))
   root.style.setProperty('--gt-radius-k', String(Math.max(0, params.radius) / RADIUS_BASE))
   // 输入框的填充与磨砂单独走两个变量，不与面板的 fill-k / blur 混用。
   root.style.setProperty('--gt-input-fill-k', String(fillKFor(params.inputOpacity)))
@@ -827,7 +797,7 @@ function applyVars(state, customBg) {
   root.style.setProperty('--gt-bg-light', bg.light)
   root.style.setProperty('--gt-bg-dark', bg.dark)
   root.setAttribute(ROOT_ATTR, '')
-  root.setAttribute('data-gt-mode', state.mode === 'b' || state.mode === 'c' ? state.mode : 'a')
+  root.setAttribute('data-gt-mode', state.mode === 'c' ? 'c' : 'a')
   activeModeState = state
   activeModeCustomBg = customBg || ''
 }
@@ -840,7 +810,6 @@ function removeVars() {
     '--gt-sat',
     '--gt-glare-k',
     '--gt-rim-k',
-    '--gt-disp',
     '--gt-radius-k',
     '--gt-input-fill-k',
     '--gt-input-blur',
@@ -1002,21 +971,16 @@ function removeBackdrop() {
   if (layer) layer.remove()
 }
 
-// ---------------------------------------------------------------- 高光方案（01–03）
+// ---------------------------------------------------------------- 高光方案（01 / 03）
 //
 // 01 只用 CSS（theme.source.css 里的 data-gt-mode="a"）。
-// 02 在这里为每块玻璃生成 SDF 位移贴图和 SVG 滤镜，再把 --gt-edge-filter 写到元素上。
 // 03 用一块 fixed 的全屏 WebGL 画布重画背景 + 四周玻璃面；失败时去掉 data-gt-webgl，
 //    旧主题（CSS）继续生效。
 
-const EDGE_SVG_ID = 'dsh-glass-theme-edge-filters'
 let activeModeState = null
 let activeModeCustomBg = ''
 let modeFrame = 0
 let modeResizeBound = false
-let edgeApplied = []
-let edgeRevision = 0
-let edgeMapCache = Object.create(null)
 let modeGL = null
 let modeGLFailed = false
 
@@ -1074,165 +1038,6 @@ function measureTarget(target, state) {
   const params = modeParams(state)
   const refract = Math.max(0, params.refract)
   return { key: target.key, el: target.el, rect, radius, bevel, refract }
-}
-
-function makeEdgeMapDataURL(w, h, r, bevel) {
-  w = Math.max(8, Math.round(w))
-  h = Math.max(8, Math.round(h))
-  const factor = Math.min(1, 640 / Math.max(w, h))
-  const mw = Math.max(8, Math.round(w * factor))
-  const mh = Math.max(8, Math.round(h * factor))
-  const rr = r * factor
-  const bw = Math.max(1, bevel * factor)
-  const c = document.createElement('canvas')
-  c.width = mw
-  c.height = mh
-  const x = c.getContext('2d')
-  if (!x) return ''
-  const img = x.createImageData(mw, mh)
-  const d = img.data
-  const sdf = (px, py) => {
-    const qx = Math.abs(px - mw / 2) - (mw / 2 - rr)
-    const qy = Math.abs(py - mh / 2) - (mh / 2 - rr)
-    return Math.sqrt(Math.max(qx, 0) ** 2 + Math.max(qy, 0) ** 2) + Math.min(Math.max(qx, qy), 0) - rr
-  }
-  for (let y = 0; y < mh; y++) {
-    for (let px = 0; px < mw; px++) {
-      const dist = sdf(px + 0.5, y + 0.5)
-      let t = 1 - Math.max(0, -dist) / bw
-      t = Math.max(0, Math.min(1, t))
-      t = t * t * (3 - 2 * t)
-      const eps = 0.75
-      let nx = sdf(px + 0.5 + eps, y + 0.5) - sdf(px + 0.5 - eps, y + 0.5)
-      let ny = sdf(px + 0.5, y + 0.5 + eps) - sdf(px + 0.5, y + 0.5 - eps)
-      const len = Math.hypot(nx, ny) || 1
-      nx /= len
-      ny /= len
-      const i = (y * mw + px) * 4
-      // sdf 是「内部为负、外部为正」的距离场：它的梯度指向外侧。
-      // feDisplacementMap 用的是「采样点 − 0.5」的方向，因此要取负号，
-      // 让边缘的采样点移向玻璃内部。取正号会把采样点推到元素外，
-      // 背景采样被截图边界截断 → 顶部/左侧白线、左上角星形裂口，且弯折几乎不可见。
-      d[i] = Math.round(128 - nx * t * 127)
-      d[i + 1] = Math.round(128 - ny * t * 127)
-      d[i + 2] = 128
-      d[i + 3] = 255
-    }
-  }
-  x.putImageData(img, 0, 0)
-  return c.toDataURL('image/png')
-}
-
-/**
- * @param {object} state
- * @param {boolean} [skipCache] true 时忽略复用，用来读回当前状态。
- */
-function getEdgeMap(w, h, r, bevel, skipCache) {
-  const key = [Math.round(w), Math.round(h), Math.round(r * 10), Math.round(bevel * 10)].join('|')
-  if (!skipCache && edgeMapCache[key]) return edgeMapCache[key]
-  const url = makeEdgeMapDataURL(w, h, r, bevel)
-  if (Object.keys(edgeMapCache).length > 32) edgeMapCache = Object.create(null)
-  edgeMapCache[key] = url
-  return url
-}
-
-function clearEdgeEffects() {
-  for (const item of edgeApplied) {
-    try {
-      item.el.style.removeProperty('--gt-edge-filter')
-    } catch (error) {
-      /* 元素已销毁也无所谓 */
-    }
-  }
-  edgeApplied = []
-  if (typeof document === 'undefined') return
-  const svg = document.getElementById(EDGE_SVG_ID)
-  if (svg) svg.remove()
-}
-
-function applyEdgeMode(state) {
-  const params = modeParams(state)
-  const targets = collectModeTargets()
-  const items = []
-  for (const target of targets) {
-    const m = measureTarget(target, state)
-    const blur = m.key === 'composer' ? params.inputBlur : params.blur
-    const sig = [
-      m.key,
-      Math.round(m.rect.width * 10),
-      Math.round(m.rect.height * 10),
-      Math.round(m.radius * 10),
-      Math.round(m.bevel * 10),
-      Math.round(m.refract * 10),
-      Math.round(blur * 10),
-      Math.round(params.disp * 100),
-    ].join(':')
-    items.push({ ...m, sig, blur })
-  }
-  const same =
-    items.length === edgeApplied.length &&
-    items.every((item, index) => {
-      const old = edgeApplied[index]
-      return old && old.el === item.el && old.key === item.key && old.sig === item.sig
-    })
-  if (same) return
-  clearEdgeEffects()
-  if (!items.length) return
-
-  const svgNS = 'http://www.w3.org/2000/svg'
-  const svg = document.createElementNS(svgNS, 'svg')
-  svg.id = EDGE_SVG_ID
-  svg.setAttribute('aria-hidden', 'true')
-  svg.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;pointer-events:none;opacity:0'
-  const defs = document.createElementNS(svgNS, 'defs')
-  svg.appendChild(defs)
-
-  const applied = []
-  for (const item of items) {
-    const mapUrl = getEdgeMap(item.rect.width, item.rect.height, item.radius, item.bevel, false)
-    if (!mapUrl) continue
-    const w = item.rect.width
-    const h = item.rect.height
-    // feDisplacementMap 会把采样点移到元素外面：位移最大 48px，内部模糊还要再吃 2×半径。
-    // 过滤器区域必须按像素向外留足，否则 48px 时边缘会采样到透明像素，出现白线/星形撕裂。
-    // 同时用 userSpaceOnUse 明确坐标：滤镜区域是 [-pad, w+pad]×[-pad, h+pad]，
-    // feImage 的 0,0,w,h 就精确等于元素盒；原来用百分比时会被扩大的 filter region 一起拉伸。
-    const pad = Math.ceil(item.refract + item.blur * 2 + 12)
-    // 每次重建都换一个 filter id：只改 scale 时 CSS 里的 url(#…) 字符串不变，
-    // 部分 Chromium 合成器会复用旧的 backdrop 结果；带版本号的 id 可强制重新取样。
-    const id = 'gt-edge-filter-' + item.key + '-' + (++edgeRevision)
-    const filter = document.createElementNS(svgNS, 'filter')
-    filter.setAttribute('id', id)
-    filter.setAttribute('filterUnits', 'userSpaceOnUse')
-    filter.setAttribute('x', String(-pad))
-    filter.setAttribute('y', String(-pad))
-    filter.setAttribute('width', String(w + pad * 2))
-    filter.setAttribute('height', String(h + pad * 2))
-    filter.setAttribute('color-interpolation-filters', 'sRGB')
-    const image = document.createElementNS(svgNS, 'feImage')
-    image.setAttribute('x', '0')
-    image.setAttribute('y', '0')
-    image.setAttribute('width', String(w))
-    image.setAttribute('height', String(h))
-    image.setAttribute('preserveAspectRatio', 'none')
-    image.setAttribute('href', mapUrl)
-    image.setAttribute('result', 'map')
-    const disp = document.createElementNS(svgNS, 'feDisplacementMap')
-    disp.setAttribute('in', 'SourceGraphic')
-    disp.setAttribute('in2', 'map')
-    disp.setAttribute('scale', String(item.refract * 2))
-    disp.setAttribute('xChannelSelector', 'R')
-    disp.setAttribute('yChannelSelector', 'G')
-    filter.appendChild(image)
-    filter.appendChild(disp)
-    defs.appendChild(filter)
-    // 面板用“内部模糊”，输入框用自己的“磨砂度”（都是 px）。
-    item.el.style.setProperty('--gt-edge-filter', `url(#${id}) blur(${item.blur.toFixed(2)}px) saturate(${params.sat}%)`)
-    applied.push(item)
-  }
-  if (!applied.length) return
-  document.body.appendChild(svg)
-  edgeApplied = applied
 }
 
 const MODE_GL_VERT = [
@@ -1517,14 +1322,8 @@ function runModeEffects() {
   const state = activeModeState
   if (!state || typeof document === 'undefined' || !document.body || !document.documentElement) return
   const root = document.documentElement
-  const mode = state.mode === 'b' || state.mode === 'c' ? state.mode : 'a'
+  const mode = state.mode === 'c' ? 'c' : 'a'
   root.setAttribute('data-gt-mode', mode)
-  if (mode === 'b') {
-    destroyModeGL()
-    applyEdgeMode(state)
-    return
-  }
-  clearEdgeEffects()
   if (mode === 'c') {
     // 自定义图片无法交给着色器做像素级重绘：回退到默认 CSS 外观，不假装成功。
     if (state.preset === 'custom' && activeModeCustomBg) {
@@ -1568,7 +1367,6 @@ function stopModeEffects() {
     window.removeEventListener('resize', scheduleModeEffects)
     modeResizeBound = false
   }
-  clearEdgeEffects()
   destroyModeGL()
   modeGLFailed = false
 }
@@ -1941,7 +1739,7 @@ function GlassSettingsPanel(props) {
 
   const toggleEnabled = (enabled) => update({ enabled })
 
-  const activeMode = state.mode === 'b' || state.mode === 'c' ? state.mode : 'a'
+  const activeMode = state.mode === 'c' ? 'c' : 'a'
   const appearance = MODE_APPEARANCE[activeMode]
   const cards = []
   cards.push(
@@ -2005,7 +1803,6 @@ function GlassSettingsPanel(props) {
 
   const modeItems = [
     { id: 'a', name: '分层背滤 · CSS', sub: '磨砂 + 边线 + 左上高光' },
-    { id: 'b', name: '边缘折射 · SVG', sub: '描边内侧弯折 + 冷暖色散' },
     { id: 'c', name: '菲涅尔着色器 · WebGL', sub: '20 次采样 + 方向高光' },
   ].map((item) =>
     React.createElement(
@@ -2030,7 +1827,7 @@ function GlassSettingsPanel(props) {
       React.createElement(
         'p',
         { style: panelStyles.hint },
-        '分层背滤靠背滤与边线，不弯背景；边缘折射只弯描边内侧的窄带，在「彩色玻璃窗」上最容易看清；菲涅尔着色器用 WebGL 同时做折射、模糊和方向高光。每个方案各有自己的默认值：第一次切到该方案时使用默认，之后切回会恢复该方案上次的设置。WebGL 不可用或使用自定义图片时，菲涅尔着色器会自动回退到默认 CSS 外观。',
+        '分层背滤靠背滤与边线，不弯背景；菲涅尔着色器用 WebGL 同时做折射、模糊和方向高光。每个方案各有自己的默认值：第一次切到该方案时使用默认，之后切回会恢复该方案上次的设置。WebGL 不可用或使用自定义图片时，菲涅尔着色器会自动回退到默认 CSS 外观。',
       ),
     ),
   )

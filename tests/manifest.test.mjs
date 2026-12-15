@@ -87,12 +87,11 @@ test('背景预设结构完整', async () => {
   assert.equal(mod.CUSTOM_PRESET.id, 'custom')
 })
 
-test('三种高光方案的样式与程序背景都已内联', () => {
+test('两套高光方案的样式与程序背景都已内联', () => {
   const css = read('src/theme.css')
   const client = read('lib/client.js')
   for (const token of [
     'data-gt-mode="a"',
-    'data-gt-mode="b"',
     'data-gt-mode="c"',
     'data-gt-webgl="on"',
   ]) {
@@ -103,10 +102,11 @@ test('三种高光方案的样式与程序背景都已内联', () => {
     'function paintNeon',
     'function paintStainedGlass',
     'function applyGLMode',
-    'function applyEdgeMode',
   ]) {
     assert.ok(client.includes(token), `client.js 缺少 ${token}`)
   }
+  assert.ok(!css.includes('data-gt-mode="b"'), 'theme.css 不应再包含已移除的 02')
+  assert.ok(!client.includes('applyEdgeMode'), 'client.js 不应再包含 02 滤镜')
 })
 
 test('声明文件齐全', () => {
@@ -120,22 +120,21 @@ test('每个高光方案的独立滑杆模型已经内联', () => {
   assert.ok(client.includes('MODE_SLIDERS'), 'client.js 缺少按方案切换的参数表')
   for (const label of [
     '背景模糊', '背景饱和度', '高光 / 高光边',
-    '边缘折射位移', '色散边强度', '内部模糊',
     '毛玻璃半径', '折射强度', '菲涅尔高光',
   ]) {
     assert.ok(client.includes(label), `client.js 缺少方案滑杆“${label}”`)
   }
-  for (const key of ['aBlur', 'aSat', 'aHi', 'bRefract', 'bDisp', 'bBlur', 'cBlur', 'cRefract', 'cHi']) {
+  for (const key of ['aBlur', 'aSat', 'aHi', 'cBlur', 'cRefract', 'cHi']) {
     assert.ok(client.includes(key), `client.js 缺少分方案字段 ${key}`)
   }
 })
 
-test('schema 6 每方案外观默认与无缝背景已内联，背景不再叠白纱/暗角', () => {
+test('schema 7 每方案外观默认与无缝背景已内联，背景不再叠白纱/暗角', () => {
   const client = read('lib/client.js')
   for (const token of [
-    'const STATE_SCHEMA = 6',
+    'const STATE_SCHEMA = 7',
     'aOpacity: 50', 'aRadius: 18', 'cOpacity: 50', 'cRadius: 18',
-    'aInputOpacity: 50', 'aInputBlur: 18', 'bInputOpacity: 50', 'bInputBlur: 8', 'cInputOpacity: 50', 'cInputBlur: 13',
+    'aInputOpacity: 50', 'aInputBlur: 18', 'cInputOpacity: 50', 'cInputBlur: 13',
     'const FILL_CURVE = 2.74', 'function fillKFor',
     "a: { opacity: 'aOpacity', radius: 'aRadius', inputOpacity: 'aInputOpacity', inputBlur: 'aInputBlur' }",
     "c: { opacity: 'cOpacity', radius: 'cRadius', inputOpacity: 'cInputOpacity', inputBlur: 'cInputBlur' }",
@@ -146,19 +145,23 @@ test('schema 6 每方案外观默认与无缝背景已内联，背景不再叠�
   assert.ok(client.includes('return texture2D(u_bg, q).rgb'), 'bgAt 应原图直出')
 })
 
-test('三套高光方案（含 02 边缘折射）与输入框独立参数继续保留', () => {
+test('两套高光方案与输入框独立参数继续保留，02 边缘折射已移除', () => {
   const client = read('lib/client.js')
   const css = read('src/theme.css')
   for (const token of [
-    'bRefract', 'bDisp', 'bBlur', 'bOpacity', 'bRadius',
-    'applyEdgeMode', 'edgeRevision', 'filterUnits', 'feDisplacementMap',
     'u_inputBlur', 'u_inputFill',
     'aInputOpacity', 'cInputBlur',
     '--gt-input-fill-k', '--gt-input-blur',
   ]) {
     assert.ok(client.includes(token), `client.js 缺少 ${token}`)
   }
-  for (const token of ['data-gt-mode="b"', '--gt-edge-filter', '--gt-disp', '--gt-input-fill-k', '--gt-input-blur']) {
+  for (const token of ['--gt-input-fill-k', '--gt-input-blur']) {
     assert.ok(css.includes(token), `theme.css 缺少 ${token}`)
+  }
+  for (const token of ['bRefract', 'bDisp', 'bBlur', 'bOpacity', 'bRadius', 'bInputOpacity', 'bInputBlur']) {
+    assert.ok(!client.includes(token), `client.js 不应再包含 ${token}`)
+  }
+  for (const token of ['--gt-edge-filter', '--gt-disp', 'data-gt-mode="b"']) {
+    assert.ok(!css.includes(token), `theme.css 不应再包含 ${token}`)
   }
 })

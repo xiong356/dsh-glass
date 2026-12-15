@@ -223,16 +223,13 @@ test('已保存的设置在 apply 时被读回', () => {
   // v1 设置被迁移到 v2 key
   assert.ok(env.storage.has('dsh-glass-theme:v2'))
   const saved = JSON.parse(env.storage.get('dsh-glass-theme:v2'))
-  assert.equal(saved.schemaVersion, 6)
+  assert.equal(saved.schemaVersion, 7)
   assert.equal(saved.aOpacity, 80)
   assert.equal(saved.cOpacity, 80)
   assert.equal(saved.aRadius, 26)
   assert.equal(saved.cRadius, 26)
   assert.equal(saved.aBlur, 24)
   assert.equal(saved.cRefract, 18)
-  assert.equal(saved.bOpacity, 80, '旧全局 opacity 也应继承给恢复的 02')
-  assert.equal(saved.bRadius, 26, '旧全局 radius 也应继承给恢复的 02')
-  assert.equal(saved.bRefract, 30, '02 自己的默认折射参数应保留')
   assert.equal(saved.aInputOpacity, 50)
   assert.equal(saved.cInputBlur, 13)
   assert.equal(saved.blur, undefined, '旧全局 blur 不应残留在新状态里')
@@ -288,14 +285,12 @@ test('输入框不透明度 / 磨砂度按方案独立写入，不串用面板�
   const base = {
     enabled: true,
     preset: 'aurora',
-    schemaVersion: 6,
+    schemaVersion: 7,
     aOpacity: 28, aBlur: 0, aInputOpacity: 25, aInputBlur: 10,
-    bOpacity: 77, bBlur: 5, bInputOpacity: 60, bInputBlur: 20,
     cOpacity: 33, cBlur: 9, cInputOpacity: 100, cInputBlur: 0,
   }
   for (const [mode, expected] of [
     ['a', { fill: String(Math.pow(25 / 50, 2.74)), blur: '10px', panelFill: String(Math.pow(28 / 50, 2.74)), panelBlur: '0px' }],
-    ['b', { fill: String(Math.pow(60 / 50, 2.74)), blur: '20px', panelFill: String(Math.pow(77 / 50, 2.74)), panelBlur: '5px' }],
     ['c', { fill: String(Math.pow(100 / 50, 2.74)), blur: '0px', panelFill: String(Math.pow(33 / 50, 2.74)), panelBlur: '9px' }],
   ]) {
     const env = makeEnv()
@@ -313,7 +308,7 @@ test('输入框不透明度 / 磨砂度按方案独立写入，不串用面板�
 test('输入框 0% 全透、100% 实白，并保留独立滑杆', () => {
   for (const [inputOpacity, expected] of [[0, '0'], [50, '1'], [100, String(Math.pow(2, 2.74))]]) {
     const env = makeEnv()
-    env.storage.set('dsh-glass-theme:v2', JSON.stringify({ enabled: true, preset: 'aurora', schemaVersion: 6, aInputOpacity: inputOpacity }))
+    env.storage.set('dsh-glass-theme:v2', JSON.stringify({ enabled: true, preset: 'aurora', schemaVersion: 7, aInputOpacity: inputOpacity }))
     const exports = loadBundle(env)
     exports.apply({ slots: { register() {} } })
     assert.equal(env.rootProps.get('--gt-input-fill-k'), expected, `inputOpacity=${inputOpacity}`)
@@ -321,14 +316,14 @@ test('输入框 0% 全透、100% 实白，并保留独立滑杆', () => {
   assert.ok(Math.pow(2, 2.74) * 0.22 > 1, '100% 时输入框浅色填充 alpha 撞到 1')
 })
 
-test('旧刻度的回复内容不透明度按 0.31 折算一次并回写 schemaVersion=6', () => {
+test('旧刻度的回复内容不透明度按 0.31 折算一次并回写 schemaVersion=7', () => {
   const env = makeEnv()
   env.storage.set('dsh-glass-theme:v2', JSON.stringify({ enabled: true, preset: 'aurora', msgOpacity: 100 }))
   const exports = loadBundle(env)
   exports.apply({ slots: { register() {} } })
   assert.equal(env.rootProps.get('--gt-msg-fill-k'), '0.31', '旧 100% 应折算成新 31%')
   const saved = JSON.parse(env.storage.get('dsh-glass-theme:v2'))
-  assert.equal(saved.schemaVersion, 6)
+  assert.equal(saved.schemaVersion, 7)
   assert.equal(saved.msgOpacity, 31)
 
   // 已经是新刻度的配置不再二次折算
@@ -350,11 +345,10 @@ test('dispose 会清掉回复内容参数变量', () => {
   assert.equal(env.rootProps.has('--gt-input-blur'), false)
 })
 
-test('三个高光方案各用各的默认参数', () => {
+test('两套高光方案各用各的默认参数', () => {
   for (const [mode, expected] of [
-    ['a', { blur: '24px', sat: '165%', glare: '1', rim: '1', disp: '0.76', inputBlur: '18px' }],
-    ['b', { blur: '8px', sat: '158%', glare: '1', rim: '1', disp: '0.76', inputBlur: '8px' }],
-    ['c', { blur: '18px', sat: '165%', glare: '1', rim: '1', disp: '0.76', inputBlur: '13px' }],
+    ['a', { blur: '24px', sat: '165%', glare: '1', rim: '1', inputBlur: '18px' }],
+    ['c', { blur: '18px', sat: '165%', glare: '1', rim: '1', inputBlur: '13px' }],
   ]) {
     const env = makeEnv()
     env.storage.set('dsh-glass-theme:v2', JSON.stringify({ enabled: true, preset: 'aurora', mode, schemaVersion: 4 }))
@@ -365,7 +359,7 @@ test('三个高光方案各用各的默认参数', () => {
     assert.equal(env.rootProps.get('--gt-sat'), expected.sat, `${mode} --gt-sat`)
     assert.equal(env.rootProps.get('--gt-glare-k'), expected.glare, `${mode} --gt-glare-k`)
     assert.equal(env.rootProps.get('--gt-rim-k'), expected.rim, `${mode} --gt-rim-k`)
-    assert.equal(env.rootProps.get('--gt-disp'), expected.disp, `${mode} --gt-disp`)
+    assert.equal(env.rootProps.has('--gt-disp'), false, `${mode} 不再写入已移除的 --gt-disp`)
     assert.equal(env.rootProps.get('--gt-input-blur'), expected.inputBlur, `${mode} --gt-input-blur`)
     assert.equal(env.rootProps.get('--gt-input-fill-k'), '1', `${mode} --gt-input-fill-k`)
   }
@@ -390,7 +384,7 @@ test('schema 4 分别读回每个方案自己的三项参数', () => {
   }
 })
 
-test('schema 3→6 时旧全局参数不覆盖新的分方案参数，但透明度/圆角被继承', () => {
+test('schema 3→7 时旧全局参数不覆盖新的分方案参数，但透明度/圆角被继承', () => {
   const env = makeEnv()
   env.storage.set(
     'dsh-glass-theme:v2',
@@ -403,15 +397,15 @@ test('schema 3→6 时旧全局参数不覆盖新的分方案参数，但透明�
   assert.equal(env.rootProps.get('--gt-glare-k'), '1')
   assert.equal(env.rootProps.get('--gt-rim-k'), '1')
   const saved = JSON.parse(env.storage.get('dsh-glass-theme:v2'))
-  assert.equal(saved.schemaVersion, 6)
+  assert.equal(saved.schemaVersion, 7)
   assert.equal(saved.blur, undefined)
   assert.equal(saved.cOpacity, 50)
   assert.equal(saved.cRadius, 18)
   assert.equal(saved.aOpacity, 50)
-  assert.equal(env.rootProps.get('--gt-disp'), '0.76')
+  assert.equal(env.rootProps.has('--gt-disp'), false)
 })
 
-test('schema 5→6 三个方案的不透明度、圆角与专属参数互不覆盖', () => {
+test('schema 5→7 两个方案的不透明度、圆角与专属参数互不覆盖', () => {
   const base = {
     enabled: true,
     preset: 'aurora',
@@ -435,66 +429,65 @@ test('schema 5→6 三个方案的不透明度、圆角与专属参数互不覆�
     assert.equal(env.rootProps.get('--gt-blur'), expected.blur, `${mode} blur`)
     assert.equal(env.rootProps.get('--gt-sat'), expected.sat, `${mode} sat`)
     const saved = JSON.parse(env.storage.get('dsh-glass-theme:v2'))
-    assert.equal(saved.schemaVersion, 6)
+    assert.equal(saved.schemaVersion, 7)
     assert.equal(saved.aOpacity, 20)
     assert.equal(saved.cOpacity, 88)
-    assert.equal(saved.bOpacity, 50, 'schema 5 里没有 bOpacity 时恢复为默认 50')
+    assert.equal(saved.bOpacity, undefined, '已移除的 02 参数不应写回状态')
     assert.equal(saved.aInputOpacity, 50)
-    assert.equal(saved.bInputBlur, 8)
+    assert.equal(saved.bInputBlur, undefined, '已移除的 02 输入框参数不应写回状态')
     assert.equal(saved.cInputBlur, 13)
   }
 })
 
-test('schema 4 升级到 6 时把旧全局 opacity/radius 复制到三个方案，并保留 02 自己的参数', () => {
+test('schema 4 升级到 7 时把旧全局 opacity/radius 复制到保留的两个方案', () => {
   const env = makeEnv()
   env.storage.set(
     'dsh-glass-theme:v2',
-    JSON.stringify({ enabled: true, preset: 'aurora', mode: 'b', opacity: 0, radius: 7, bRefract: 30, schemaVersion: 4 }),
+    JSON.stringify({ enabled: true, preset: 'aurora', mode: 'c', opacity: 0, radius: 7, schemaVersion: 4 }),
   )
   const exports = loadBundle(env)
   exports.apply({ slots: { register() {} } })
-  assert.equal(env.rootAttrs.get('data-gt-mode'), 'b', '恢复后的 02 应直接生效')
-  assert.equal(env.rootProps.get('--gt-fill-k'), '0', '旧 opacity=0 应被三个方案继承')
+  assert.equal(env.rootAttrs.get('data-gt-mode'), 'c')
+  assert.equal(env.rootProps.get('--gt-fill-k'), '0', '旧 opacity=0 应被两个方案继承')
   assert.equal(env.rootProps.get('--gt-radius-k'), String(7 / 18))
-  assert.equal(env.rootProps.get('--gt-blur'), '8px')
+  assert.equal(env.rootProps.get('--gt-blur'), '18px')
   const saved = JSON.parse(env.storage.get('dsh-glass-theme:v2'))
-  assert.equal(saved.schemaVersion, 6)
+  assert.equal(saved.schemaVersion, 7)
   assert.equal(saved.aOpacity, 0)
   assert.equal(saved.cOpacity, 0)
   assert.equal(saved.aRadius, 7)
   assert.equal(saved.cRadius, 7)
-  assert.equal(saved.bOpacity, 0)
-  assert.equal(saved.bRadius, 7)
-  assert.equal(saved.bRefract, 30)
+  assert.equal(saved.bOpacity, undefined)
+  assert.equal(saved.bRadius, undefined)
+  assert.equal(saved.bRefract, undefined)
 })
 
-test('旧 02（mode=b）的三组参数原样保留，不再回退到分层背滤', () => {
+test('旧 02（mode=b）回落到 01，丢弃 b 参数并保留 a / c 参数', () => {
   const env = makeEnv()
   env.storage.set(
     'dsh-glass-theme:v2',
     JSON.stringify({
       enabled: true, preset: 'aurora', mode: 'b', schemaVersion: 5,
       aBlur: 30, aSat: 140, aHi: 50, aOpacity: 22, aRadius: 9,
-      bRefract: 41, bDisp: 12, bBlur: 5, bOpacity: 7, bRadius: 31,
       cBlur: 7, cRefract: 10, cHi: 40, cOpacity: 66, cRadius: 20,
     }),
   )
   const exports = loadBundle(env)
   exports.apply({ slots: { register() {} } })
-  assert.equal(env.rootAttrs.get('data-gt-mode'), 'b')
-  assert.equal(env.rootProps.get('--gt-blur'), '5px')
-  assert.equal(env.rootProps.get('--gt-sat'), '158%')
-  assert.equal(env.rootProps.get('--gt-fill-k'), String(Math.pow(7 / 50, 2.74)))
-  assert.equal(env.rootProps.get('--gt-radius-k'), String(31 / 18))
-  assert.equal(env.rootProps.get('--gt-disp'), '0.12')
+  assert.equal(env.rootAttrs.get('data-gt-mode'), 'a')
+  assert.equal(env.rootProps.get('--gt-blur'), '30px')
+  assert.equal(env.rootProps.get('--gt-sat'), '140%')
+  assert.equal(env.rootProps.get('--gt-fill-k'), String(Math.pow(22 / 50, 2.74)))
+  assert.equal(env.rootProps.get('--gt-radius-k'), String(9 / 18))
+  assert.equal(env.rootProps.has('--gt-disp'), false)
   const saved = JSON.parse(env.storage.get('dsh-glass-theme:v2'))
-  assert.equal(saved.schemaVersion, 6)
-  assert.equal(saved.mode, 'b')
-  assert.equal(saved.bRefract, 41)
-  assert.equal(saved.bDisp, 12)
-  assert.equal(saved.bBlur, 5)
-  assert.equal(saved.bOpacity, 7)
-  assert.equal(saved.bRadius, 31)
+  assert.equal(saved.schemaVersion, 7)
+  assert.equal(saved.mode, 'a')
+  assert.equal(saved.bRefract, undefined)
+  assert.equal(saved.bDisp, undefined)
+  assert.equal(saved.bBlur, undefined)
+  assert.equal(saved.bOpacity, undefined)
+  assert.equal(saved.bRadius, undefined)
   assert.equal(saved.aBlur, 30)
   assert.equal(saved.cBlur, 7)
   assert.equal(saved.cOpacity, 66)
